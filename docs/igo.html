@@ -98,6 +98,15 @@
       #game, #play-mode { max-width: 105px; }
       #play-mode { background: #fff; color: #26353b; }
       #play-mode[data-active-mode="free"] { background: #2478b5; border-color: #a8e1ff; color: #fff; }
+      #play-mode[data-active-mode="debug"] { background: #c62828; border-color: #ffb3b3; color: #fff; }
+      #debug-probabilities { pointer-events: none; }
+      #debug-probabilities .debug-label rect { fill: #fffdf5; fill-opacity: 0.95; stroke-width: 0.7; }
+      #debug-probabilities .debug-label text { font: 750 19px system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; }
+      #debug-probabilities .debug-current rect { stroke: #608ed3; }
+      #debug-probabilities .debug-current text { fill: #146bd4; }
+      #debug-probabilities .debug-previous rect { stroke: #a4a4a4; }
+      #debug-probabilities .debug-previous text { fill: #777; }
+      #debug-probabilities .debug-current.changed text { fill: #c62828; }
       #play-mode[data-active-mode="edit"] { background: #ffb52e; border-color: #b56b00; color: #352100; }
       #records-open { margin-left: auto; flex: 0 0 auto; background: #fff; color: #26353b; }
       #help { margin-left: 0; flex: 0 0 auto; background: #fff; color: #26353b; }
@@ -206,6 +215,10 @@
       .editor { justify-content: center; flex-wrap: wrap; }
       .editor-label { align-self: center; font-size: 13px; white-space: nowrap; }
       .editor button.selected { box-shadow: none; }
+      .editor button:not(.selected) { background: #fff; color: #26353b; }
+      @media (hover: hover) and (pointer: fine) {
+        .editor button:not(.selected):hover { background: #f1f4f5; }
+      }
       .editor [data-mode="alternate"] { display: inline-flex; align-items: center; }
       nav { min-width: 0; }
       .nav-controls {
@@ -224,12 +237,21 @@
         padding: 5px;
         white-space: nowrap;
         min-width: 0;
+        background: #fff;
+        color: #26353b;
+      }
+      @media (hover: hover) and (pointer: fine) {
+        .nav-controls button:hover { background: #f1f4f5; }
       }
       .nav-gap { flex: 1 1 7px; min-width: 2px; }
       #review-controls button { flex: 1 1 0; }
       #review-exit { background: #ffb52e; border-color: #b56b00; color: #352100; font-weight: 800; }
       #auto { background: #ffb52e; border-color: #b56b00; color: #352100; font-weight: 800; }
-      #auto:disabled { background: #24323b; border-color: #52616a; color: #f3f7fa; }
+      #auto:disabled { background: #fff; border-color: #52616a; color: #26353b; }
+      #clear { background: #fff; color: #24323b; border: 3px solid #24323b; font-weight: 700; }
+      @media (hover: hover) and (pointer: fine) {
+        #clear:hover { background: #f1f4f5; }
+      }
       nav.capture-mode #takeback { background: #ffb52e; border-color: #b56b00; color: #352100; }
       nav.capture-pulse #takeback,
       nav.capture-pulse #explain-play.explanation-ready {
@@ -331,6 +353,8 @@
         gap: 7px;
         font-weight: 700;
         font-size: 15px;
+        white-space: nowrap;
+        overflow: hidden;
       }
       .score-person::before, .editor-stone {
         content: "";
@@ -383,10 +407,21 @@
       #algorithm-dialog { width: min(98vw, 1200px); max-width: min(98vw, 1200px); padding: 0; }
       #algorithm-dialog h3 { margin: 20px 0 6px; font-size: 1.2em; }
       #algorithm-dialog h4 { margin: 16px 0 4px; font-size: 1.1em; }
+      #algorithm-dialog h5 { margin: 12px 0 4px; font-size: 1em; }
       #algorithm-dialog .formula-lines { white-space: pre-line; overflow-wrap: anywhere; }
       #algorithm-dialog p { margin: 6px 0 12px; }
       .records-scroll { display: grid; grid-template-columns: minmax(max-content, 1fr); max-width: 100%; overflow-x: auto; margin: 8px 0; }
       .records-table { border-collapse: collapse; font-size: 0.75rem; min-width: 35rem; width: 100%; white-space: nowrap; }
+      .records-scroll.optimization-scroll,
+      .records-scroll.fit-scroll { grid-template-columns: minmax(0, 1fr); }
+      .optimization-scroll .records-table,
+      .fit-scroll .records-table { min-width: 0; }
+      .fit-scroll .records-table { width: max-content; max-width: 100%; }
+      .optimization-scroll .records-table tbody th { min-width: 4rem; white-space: normal; }
+      .fit-scroll .records-table th { white-space: normal; }
+      .fit-scroll .records-table tbody th { min-width: 7.5rem; }
+      .fit-scroll .records-table thead th:not(:first-child),
+      .fit-scroll .records-table td { min-width: 3rem; }
       .records-table th, .records-table td { border: 1px solid #6b7880; padding: 5px 7px; text-align: right; }
       .records-table thead th, .records-table tbody th { background: #30424c; }
       .records-table td { font-variant-numeric: tabular-nums; }
@@ -425,7 +460,7 @@
       }
       .elo-y-tick-bottom { transform: translateY(-100%); }
       .elo-y-tick-top { transform: translateY(0); }
-      .elo-bars, .elo-levels { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; padding: 0 2px; }
+      .elo-bars, .elo-levels { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 3px; padding: 0 2px; }
       .elo-bars { position: absolute; inset: 0; align-items: end; }
       .elo-bar { background: #64b5e5; }
       .elo-levels { margin-left: 1.75rem; padding-top: 5px; font-size: 0.625rem; text-align: center; }
@@ -459,7 +494,7 @@
           background: #166197;
         }
       }
-      dialog ul {
+      dialog ul, dialog ol {
         padding-left: 1.4em;
         margin: 0 0 20px;
       }
@@ -479,7 +514,10 @@
         gap: 8px;
       }
       #game-dialog, #finish-dialog { width: min(92vw, 400px); }
-      #game-dialog .dialog-actions button { flex: 1 1 auto; }
+      .dialog-actions.choice-layout { display: block; }
+      .choice-layout .choices { display: flex; flex-wrap: wrap; gap: 8px; }
+      .choice-layout .choices > button { flex: 1 0 max-content; max-width: 100%; }
+      .choice-layout > button { display: block; width: 100%; margin-top: 1em; }
       #turn-dialog {
         position: fixed;
         inset: auto 0 0;
@@ -635,11 +673,29 @@
       }
       .status-note .review-progress { fill: #c9aa59; opacity: 0.3; }
       .status-note .review-auto { fill: #7ba7ab; opacity: 0.3; }
+      .status-note .review-endgame { fill: #b18bce; opacity: 0.4; }
       #overlay.review-touch { touch-action: none; }
       .status-note.review-scrubber { pointer-events: all; cursor: grab; touch-action: none; }
       .status-note.review-scrubber:active { cursor: grabbing; }
       .status-note .review-count {
         font-size: 24px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #atari-aura-layer,
+        .atari-pulse path,
+        #capture-preview-stones,
+        .scores.editing.needs-turn .score,
+        .records-table .bot-match-running,
+        nav.capture-pulse #takeback,
+        nav.capture-pulse #explain-play.explanation-ready,
+        .button-pulse {
+          animation: none;
+        }
+        #atari-aura-layer { opacity: 0.5; }
+        .atari-pulse path { fill: var(--atari-dark); }
+        .scores.editing.needs-turn .score { box-shadow: inset 0 0 0 2px #d62828; }
+        .records-table .bot-match-running { box-shadow: inset 0 0 0 3px #a8e1ff; }
+        .ripple { display: none; }
       }
     </style>
   </head>
@@ -666,6 +722,7 @@
       </div>
       <header>
         <select id="bot-strength">
+          <option value="0" selected data-i18n="level0">Level 0</option>
           <option value="1" data-i18n="level1">Level 1</option>
           <option value="2" data-i18n="level2">Level 2</option>
           <option value="3" data-i18n="level3">Level 3</option>
@@ -673,6 +730,8 @@
           <option value="5" data-i18n="level5">Level 5</option>
           <option value="6" data-i18n="level6">Level 6</option>
           <option value="7" data-i18n="level7">Level 7</option>
+          <option value="8" data-i18n="level8">Level 8</option>
+          <option value="9" data-i18n="level9">Level 9</option>
         </select>
         <select id="size">
           <option value="5" selected data-i18n="size5">5 × 5</option>
@@ -688,6 +747,7 @@
           <option value="free" data-i18n="free">Free</option>
           <option value="edit" data-i18n="edit">Edit</option>
           <option value="tab" data-i18n="newTab">New tab</option>
+          <option value="debug" data-i18n="debug">Debug</option>
         </select>
         <button id="records-open" data-i18n="records">Record</button>
         <button id="help" data-i18n="help">Help</button>
@@ -704,6 +764,7 @@
             <g id="liberty-layer"></g>
             <g id="capture-layer"></g>
             <g id="status-note" class="status-note"></g>
+            <g id="debug-probabilities"></g>
           </svg>
         </div>
       </div>
@@ -796,7 +857,7 @@
         <li data-i18n="autoHelp">
           Use Auto when you want the computer to fill in the remaining moves.
         </li>
-        <li data-i18n="reviewScrubHelp">In Review, tap or drag the yellow message bar below the board to move through moves. Auto-finished moves have a different tint.</li>
+        <li data-i18n="reviewScrubHelp">In Review, tap or drag the yellow message bar below the board to move through moves. Segments corresponding to automatic finishing or endgame-stage move selection have different tints.</li>
         <li data-i18n="reviewHoldHelp">In Review, hold ＜ or ＞ to move continuously.</li>
         <li data-i18n="keyboardHelp">Use ← or ↑ to go back one move. In Review, use → or ↓ to advance one move, and Home/End to jump to the beginning/end. Backspace undoes the last move.</li>
         <li data-i18n="eraseHelp">In Edit mode, you can also right-click to remove stones.</li>
@@ -843,6 +904,7 @@
       <div class="help-body">
         <h3 data-i18n="botSummaryTitle">Level overview</h3>
         <ul>
+          <li data-i18n="botSummary0">Level 0: Like Level 1, but excludes capturing moves.</li>
           <li data-i18n="botSummary1">Level 1: Randomly plays next to existing stones.</li>
           <li data-i18n="botSummary2">Level 2: Captures stones when possible, plays to escape atari, and otherwise follows Level 1.</li>
           <li data-i18n="botSummary3">Level 3: Mostly follows Level 2, occasionally Level 5.</li>
@@ -850,15 +912,18 @@
           <li data-i18n="botSummary5">Level 5: Looks one move ahead. Evaluates positions by stone counts, total liberties, and other factors.</li>
           <li data-i18n="botSummary6">Level 6: Looks three moves ahead. Adds average liberties per group to the evaluation.</li>
           <li data-i18n="botSummary7">Level 7: Looks five moves ahead. Gives more weight to average liberties in the evaluation.</li>
+          <li data-i18n="botSummary8">Level 8: Looks five moves ahead. Uses a wider search than Level 7.</li>
+          <li data-i18n="botSummary9">Level 9: Looks five moves ahead. Uses a position evaluation learned from game data.</li>
         </ul>
         <p data-i18n="botSummaryEnd">See below for comparisons between levels and algorithm details.</p>
+        <p data-i18n="botDebugTip">Tips: Select Debug from the Play menu to see the bot's move probabilities. The upper row shows the current bot and the lower row shows the previously selected bot. Probabilities are not shown for random bots, random opening moves, or the endgame stage.</p>
         <h3 data-i18n="botResultsTitle">Bot match results and Elo ratings</h3>
         <p data-i18n="botResultsText">For each board size, Elo is estimated by maximum likelihood using the Bradley–Terry model. Players alternate black and white within each pairing. Games stopped at 12 × N² moves without two consecutive passes are classified as unfinished (excluded from calculations).</p>
         <div class="results-filters">
           <select id="results-size">
             <option value="5" data-i18n="size5">5 × 5</option>
             <option value="7" data-i18n="size7">7 × 7</option>
-            <option value="9" data-i18n="size9">9 × 9</option>
+            <option value="9" selected data-i18n="size9">9 × 9</option>
           </select>
           <select id="results-orientation">
             <option value="combined" data-i18n="botCombined">Both orientations</option>
@@ -866,56 +931,165 @@
           </select>
         </div>
         <div id="benchmark-results"></div>
+        <p data-i18n="botBenchmarkTip">Tips: In your browser's developer console, run b = await benchmark() to run the benchmark. Use copy(b) to copy the results to the clipboard. You can paste the results directly after BENCHMARK_RESULTS = in the source code.</p>
         <h3 data-i18n="botCommonTitle">Shared definitions and rules</h3>
+        <p data-i18n="botGameEndText">Two consecutive passes end the game; compare the number of black stones with the number of white stones plus 7.5.</p>
+        <p data-i18n="botNeighborText">Let N be the board size, with (x,y) = (0,0) at the upper left, and define the point index i = y × N + x. Define the “board-edge penalty” at each board point as p = ε max(|dx|,|dy|) + ε^2 (|dx| + |dy|). Here dx and dy are coordinate differences from the board center, and ε = 0.12.</p>
         <p data-i18n="botCommonText">A group is a set of connected stones of one color; its liberties are the distinct adjacent empty intersections. An “eligible move” is a move on an empty point that does not violate simple ko and leaves the played stone on the board. To apply a move, first remove neighboring enemy groups with no liberties, then remove the new friendly group if it has no liberties. Simple ko forbids restoring the board from just before the preceding move; a pass clears this comparison. The bots choose eligible moves or pass.</p>
-        <p data-i18n="botNeighborText">Let N be the board size, with (x,y) = (0,0) at the upper left, and define the point index i = y × N + x. Two consecutive passes end the game; compare the number of black stones with the number of white stones plus 7.5.</p>
-        <p data-i18n="botEyeText">An “eye-filling move” is an eligible move that captures no enemy stones and whose existing orthogonal neighbors are all friendly stones (including a move connecting a false eye). However, if the resulting friendly group has at least two liberties and an adjacent friendly group had just one liberty before the move (that is, a connection through a false eye rescuing a group in atari), the move is not classified as eye-filling. This definition is used both to filter moves for search and to decide whether ordinary play is finished.</p>
+        <p data-i18n="botEyeIntro">An “eye-filling move” is an eligible move that captures no enemy stones and whose existing orthogonal neighbors are all friendly stones. However, a move is not classified as eye-filling if either of the following applies.</p>
+        <ul>
+          <li data-i18n="botEyeFalseEye">[False eye] All diagonal neighbors are occupied, none of them is an opposing stone in atari, and at least two are opposing stones (at least one at an edge or corner).</li>
+          <li data-i18n="botEyeEscapeAtari">[Escaping atari] The resulting friendly group has at least two liberties, and an adjacent friendly group had just one liberty before the move.</li>
+        </ul>
+        <p data-i18n="botEyeEnd">This definition is used both to filter moves for search and to decide whether ordinary play is finished.</p>
         <p data-i18n="botTacticalText">A “tactical move” is an eligible move that captures at least one enemy stone or plays at the sole liberty of a friendly group that had one liberty before the move; the latter need not actually save that group. All other eligible moves are “non-tactical moves”. Tactical moves remain in the search move set regardless of their preliminary ranking.</p>
-        <h3 data-i18n="botLevelsTitle">Levels 1–4</h3>
+        <h3 data-i18n="botLevelsTitle">Levels 0–4</h3>
+        <p data-i18n="botLevel0">Level 0: Excludes capturing moves from candidates and otherwise plays like Level 1. Does not capture the user's stones even during automatic finish.</p>
         <p data-i18n="botLevel1">Level 1: From all eligible moves, form a group of moves adjacent to an enemy stone and a group adjacent to a friendly stone. Randomly choose which group to prefer, each with probability 1/2. If that group is empty, use the other; if both are empty, use all eligible moves as the choice set. Choose uniformly at random from the choice set. Pass if there are no eligible moves.</p>
         <p data-i18n="botLevel2">Level 2: If any eligible move captures an enemy stone, choose uniformly at random from such moves. Otherwise, choose uniformly from eligible moves at the sole liberty of a friendly group that currently has one liberty (the move need not remove atari). If neither is available, use the Level 1 method.</p>
         <p data-i18n="botLevel3">Level 3: On each turn independently, choose the Level 2 method with probability 72%, or the Level 5 method with probability 28%.</p>
         <p data-i18n="botLevel4">Level 4: On each turn independently, choose the Level 2 method with probability 42%, or the Level 5 method with probability 58%.</p>
-        <h3 data-i18n="botSearchLevelsTitle">Levels 5–7</h3>
-        <p data-i18n="botSearchOverview">Levels 5–7 differ in search depth d (counting the bot’s next move) and the average-liberty weight w in the position evaluation: Level 5 uses d = 1 and w = 0; Level 6 uses d = 3 and w = 5; Level 7 uses d = 5 and w = 10. At every level, the bot first constructs the ordered search move list M, obtains search scores S from position evaluations V at search leaves, and selects a move at random with probabilities determined by S (here V is evaluated from the viewpoint of the player who started the search). These quantities and the move lists are defined below.</p>
+        <h3 data-i18n="botSearchLevelsTitle">Levels 5–9</h3>
+        <p data-i18n="botSearchDifferencesIntro">The differences between Levels 5–9 are shown below (precise definitions follow).</p>
+        <div class="records-scroll fit-scroll">
+          <table class="records-table">
+            <thead><tr>
+              <th></th><th>L5</th><th>L6</th><th>L7</th><th>L8</th><th>L9</th>
+            </tr></thead>
+            <tbody>
+              <tr><th data-i18n="botTableDepth">Depth</th><td>1</td><td>3</td><td>5</td><td>5</td><td>5</td></tr>
+              <tr><th data-i18n="botTableWidth">Width</th><td>12</td><td>4</td><td>12</td><td>12</td><td>12</td></tr>
+              <tr><th data-i18n="botTableAverageWeight">Avg. liberty weight</th><td>0</td><td>5</td><td>10</td><td>10</td><td data-i18n="botTableDifferentMethod">Different method</td></tr>
+              <tr><th data-i18n="botTableResearchCandidates">Re-search candidates</th><td>—</td><td>—</td><td>3</td><td>6</td><td>6</td></tr>
+              <tr><th data-i18n="botTableResearchWidth">Re-search width</th><td>—</td><td>—</td><td>1</td><td>4</td><td>4</td></tr>
+              <tr><th data-i18n="botTableLearned">Learned position evaluation</th><td>no</td><td>no</td><td>no</td><td>no</td><td>yes</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p data-i18n="botSearchOverview">In Levels 7–9, the bot first narrows down candidates with a three-ply search and then re-searches them to a depth of five plies. At every level, during search, the bot constructs the ordered search move list M, obtains search scores S from position evaluations V at search leaves, and randomly selects a move with probabilities determined by S (here V is evaluated from the viewpoint of the player who started the search). However, if pass is selected, the bot attempts the “safe eye-filling move” described below. These values and the move sets and lists are defined below.</p>
         <p data-i18n="botLevel5">Level 5: For each move m in M, set its search score S₁(m) to the position evaluation V immediately after playing m.</p>
         <p data-i18n="botLevel6">Level 6: For each move m in M, search the opponent's reply and the bot's next move. Use alpha–beta minimax to determine the search score S₃(m) for m from the position evaluations V at the search leaves.</p>
-        <p data-i18n="botLevel7">Level 7: For each move m in M, calculate the three-ply search score S₃(m) as in Level 6. Let H be the ordered list of the three moves with highest S₃ (breaking ties by their original order in M). For each move m in H, search again five plies deep (with m as the first move) to obtain the search score S₅(m).</p>
-        <h4 data-i18n="botEvaluationTitle">Position evaluation V</h4>
+        <p data-i18n="botLevel7">Level 7: For each move m in M, calculate the three-ply search score S₃(m) as in Level 6. Let H be the ordered list of the three moves with highest S₃ (breaking ties by their original order in M). In a second pass, re-search each move m in H to a depth of five plies (with m as the first move) to obtain the search score S₅(m).</p>
+        <p data-i18n="botLevel8">Level 8: As in Level 7, first calculate the three-ply search score S₃ for each move. Let H be the six moves with the highest S₃. In a second pass, re-search each move in H to a depth of five plies to obtain S₅.</p>
+        <p data-i18n="botLevel9">Level 9: As in Level 8, re-searches the top six moves selected by a three-ply search to a depth of five plies. Its position evaluation uses a linear prediction learned from game data.</p>
+        <h4 data-i18n="botEvaluationTitle">Position evaluation V (Levels 5–8)</h4>
         <p data-i18n="botEvaluationIntro">The position evaluation V is the sum of the stone score A, the liberty score D, and the average-liberty score G.</p>
         <p data-i18n="botEvaluationMaterial">For each group on board P (with n stones and ℓ liberties), its stone score is αn (α = 65 if ℓ = 1, α = 90 if ℓ = 2, and α = 100 otherwise). Its liberty score is 2min(ℓ,6). The totals across all groups on P give A and D, counting groups belonging to the evaluating player positively and opposing groups negatively.</p>
         <p data-i18n="botEvaluationAverage">The average-liberty score G is the difference between the average liberties of the evaluating player’s groups and opposing groups, multiplied by weight w. To discourage unnatural moves, this app actually averages min(liberties,5) for each group. The average is 0 if there are no groups of that color.</p>
         <p data-i18n="botEvaluationTerminal">For a position where two consecutive passes have ended the game, the position evaluation V is instead 100 times the difference between the evaluating player’s stone count and the opponent’s stone count.</p>
+        <h4 data-i18n="botEvaluation9Title">Position evaluation V (Level 9)</h4>
+        <p data-i18n="botEvaluation9Intro">The Level 9 position evaluation V uses the predicted score difference P described next. Its sign is adjusted to the viewpoint of the player who started the search. Also, for a position where two consecutive passes have ended the game, V is instead the actual score difference from that player’s viewpoint.</p>
+        <h5 data-i18n="botPredictionTitle">Predicted score difference P</h5>
+        <p data-i18n="botPredictionDefinition">Define the “score difference” as 100 times (own stones on the board at the end of the game minus opposing stones). Let P denote its predicted value from the viewpoint of the player to move in the current position.</p>
+        <p data-i18n="botPredictionFormula">P is the weighted sum of the following 20 features (multiply each feature by its coefficient and add the results), plus the constant 99.56385099. “Own” is the player to move, and “opponent” is the other player.</p>
+        <div class="records-scroll fit-scroll">
+          <table class="records-table">
+            <thead><tr>
+              <th data-i18n="botPredictionFeatureHeading">Feature (own and opponent)</th>
+              <th data-i18n="botPredictionOwnHeading">Own coefficient</th>
+              <th data-i18n="botPredictionOpponentHeading">Opponent coefficient</th>
+            </tr></thead>
+            <tbody>
+              <tr><th data-i18n="botPredictionFeature1">Stones in groups with 1 liberty</th><td>-110.17072941</td><td>+130.68542193</td></tr>
+              <tr><th data-i18n="botPredictionFeature2">Stones in groups with 2 liberties</th><td>+101.76014993</td><td>-108.22850844</td></tr>
+              <tr><th data-i18n="botPredictionFeature3">Stones in groups with 3 liberties</th><td>+108.09281425</td><td>-113.29168897</td></tr>
+              <tr><th data-i18n="botPredictionFeature4">Stones in groups with 4 or more liberties</th><td>+121.28074048</td><td>-131.97712856</td></tr>
+              <tr><th data-i18n="botPredictionFeature5">Number of groups with 1 liberty</th><td>-165.24418854</td><td>+232.10308960</td></tr>
+              <tr><th data-i18n="botPredictionFeature6">Number of groups with 2 liberties</th><td>-196.69050822</td><td>+242.30193887</td></tr>
+              <tr><th data-i18n="botPredictionFeature7">Number of groups with 3 liberties</th><td>-206.41217114</td><td>+228.41515528</td></tr>
+              <tr><th data-i18n="botPredictionFeature8">Number of groups with 4 or more liberties</th><td>-257.56302349</td><td>+274.01563229</td></tr>
+              <tr><th data-i18n="botPredictionFeature9">Sum of min(liberties,6) over groups</th><td>+99.37571082</td><td>-103.95178764</td></tr>
+              <tr><th data-i18n="botPredictionFeature10">Mean of min(liberties,5) over groups</th><td>+105.14978445</td><td>-58.14678529</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p data-i18n="botPredictionEmpty">If a player has no groups, that player’s mean liberties are 0.</p>
+        <h5 data-i18n="botTrainingTitle">How the coefficients were determined</h5>
+        <p data-i18n="botTrainingIntro">The coefficients of the predicted score difference P were obtained by linear regression on 9×9 game data.</p>
+        <p data-i18n="botTrainingData">The regression data came from games between Level 8 and various experimental bots developed during testing. From 1,582 games that ended with two consecutive passes, a total of 26,545 positions were collected by sampling every fifth move starting after move six. The positions were divided into 21,695 training positions and 4,850 validation positions (positions from games using the same random seed were assigned to the same set).</p>
+        <p data-i18n="botTrainingRegression">Ridge regression used the 20 features of each position as explanatory variables and the final score difference as the target variable. Features were standardized using the training data’s means and standard deviations. The score difference was taken from the viewpoint of the player to move in each position.</p>
+        <p data-i18n="botTrainingPrior">Call the coefficients obtained by expressing the Level 8 position evaluation formula in terms of the same 20 features the “reference coefficients”. Ridge regression used a regularization term that penalized deviations from these reference coefficients. The regularization strength was 0.01. The coefficients shown in the table above are the regression coefficients converted for use with the original (unstandardized) features.</p>
+        <p data-i18n="botTrainingStrengthSelection">The regularization strength was selected based on prediction errors on the validation positions and actual game results.</p>
+        <h5 data-i18n="botTrainingNoteTitle">Additional notes</h5>
+        <p data-i18n="botTrainingNote">The resulting coefficients are stored as constants in this page’s program, so no learning occurs during play. The same coefficients learned from 9×9 games are also used on 5×5 and 7×7 boards.</p>
         <h4 data-i18n="botRankingTitle">Search move list M</h4>
         <p data-i18n="botRankingIntro">The search does not examine every eligible move. At each position it builds the search move list M using the preliminary score Q and examines only the moves in M.</p>
         <p class="formula-lines" data-i18n="botRankingDefinition">At each position, let U be the set of all eligible moves except eye-filling moves. For each move m in U, define the preliminary score Q by the following formula.
-Q = V + 2k − 0.12b
-Here V is the position evaluation after the move (from the viewpoint of the player making the move), k is the number of stones captured by that move, and b is its Manhattan distance from the board center.</p>
-        <p data-i18n="botRankingText">Based on the preliminary score Q, define the search move list M as follows. Order the moves in U from highest to lowest Q, breaking ties by ascending point index i. Retain the top 12 moves and all tactical moves in M, preserving their Q order. However, in Level 7’s deeper search, from the second move onward, read “top 12 moves” as “top 2 moves” at each position. Append pass at the end of M, except for the 9×9 opening exception described below.</p>
+Q = V + 2k − p
+Here V is the position evaluation after the move (from the viewpoint of the player making the move), k is the number of stones captured by that move, and p is the board-edge penalty for m.</p>
+        <p data-i18n="botRankingText">Based on the preliminary score Q, define the search move list M as follows. Order the moves in U from highest to lowest Q, breaking ties by ascending point index i. Retain the top k moves and all tactical moves in M, preserving their Q order. Set k = 4 in Level 6, k = 1 from the second move onward in Level 7's re-search, and k = 4 from the second move onward in Levels 8–9's re-search; in all other cases, k = 12. Append pass at the end of M, except for the 9×9 opening exception described below.</p>
         <h4 data-i18n="botSelectionTitle">Move selection</h4>
-        <p data-i18n="botSelectionText">The final candidate list C is the search move list M for Levels 5–6 and the deeper-search candidate list H for Level 7. The search score S used is S₁, S₃, or S₅, respectively. Let S_max be the highest search score in C. For each move m in C, retain it only if S_max − S(m) is at most the threshold (4 on 5×5, 2 on 7×7 and 9×9).</p>
+        <p data-i18n="botSelectionText">The final candidate list C is the search move list M for Levels 5–6 and the re-search candidate list H for Levels 7–9. The search score S used is S₁ for Level 5, S₃ for Level 6, and S₅ for Levels 7–9. Let S_max be the highest search score in C. For each move m in C, retain it only if S_max − S(m) is at most the threshold (4 on 5×5, 2 on 7×7 and 9×9).</p>
         <p class="formula-lines" data-i18n="botSelectionWeights">For each remaining move m, define the sampling weight W(m) by the following formula and select a move at random with probability proportional to W:
 W(m) = exp((S(m) − S_max − δ(m))/T)
 Here T is the temperature and δ(m) is the 9×9 opening adjustment described in the next section.</p>
         <p data-i18n="botSelectionTemperature">The temperature T decreases linearly from the first through the twelfth move and then stays constant. The initial and final temperatures are 2 → 0.5 on 5×5, 1 → 0.25 on 7×7, and 0.8 → 0.25 on 9×9.</p>
         <p data-i18n="botSelectionNote">Note: Here the move count means the number of recorded moves, including passes. When switching from Free mode to Play mode, only the most recent contiguous history of legal alternating moves is counted.</p>
-        <h4 data-i18n="botOpeningTitle">9×9 opening exceptions</h4>
-        <p data-i18n="botOpeningText">To discourage unnatural moves, the following exceptions apply only in the opening on 9×9. They apply when the bot is about to play one of the first five moves and at most four stones are on the board. At the current root position, omit pass from M and exclude non-tactical moves on the outermost two lines whose existing orthogonal neighbors are all empty before the move. When choosing the move, subtract δ(m) = 0.12 times the Manhattan distance of m from the center (4,4). Outside this opening, δ(m) = 0.</p>
+        <h4 data-i18n="botOpeningTitle">Opening exceptions</h4>
+        <p data-i18n="botOpeningFirstMoves">In Levels 5–9, the first four moves (the first two moves by each bot) in a game starting from an empty board are chosen randomly without search. First choose a line uniformly: the 5th, 4th, or 3rd line on 9×9; the 4th or 3rd line on 7×7; or the 3rd or 2nd line on 5×5. Then choose a point on that line uniformly. If the point is already occupied, restart by choosing a line again.</p>
+        <p data-i18n="botOpeningText">To discourage unnatural moves, the following exceptions apply only in the opening on 9×9. They apply when the bot is about to play one of the first five moves and at most four stones are on the board. At the current root position, omit pass from M and exclude non-tactical moves on the outermost two lines whose existing orthogonal neighbors are all empty before the move. The adjustment δ described under “Move selection” is δ = p (where p is the board-edge penalty) only in this 9×9 opening, and δ = 0 otherwise.</p>
         <p data-i18n="botOpeningNote">For how moves are counted, see the note at the end of the preceding section.</p>
+        <h4 data-i18n="botSafeEyeTitle">Safe eye-filling move</h4>
+        <p data-i18n="botSafeEyeIntro">In Levels 5–9, if the search selects pass, the bot first attempts the “safe eye-filling move” described below. If none is available, it passes.</p>
+        <p data-i18n="botSafeEyeDefinition">Let D(A) be the set of liberties of a group A. A set S of groups of the same color is “absolutely safe” if every group A in S satisfies both conditions below:</p>
+        <ul>
+          <li data-i18n="botSafeEyeLiberties">A has at least two liberties (|D(A)| ≥ 2).</li>
+          <li data-i18n="botSafeEyeNeighbors">Every point adjacent to each liberty of A belongs to some group in S.</li>
+        </ul>
+        <p data-i18n="botSafeEyeMove">A group A is an “absolutely safe group” if there exists an absolutely safe set of groups S containing A. An “eye-filling move” is a “safe eye-filling move” if the group containing the played stone is absolutely safe after the move.</p>
+        <p data-i18n="botSafeEyeAlgorithm">Determine whether a move is safe eye-filling on the board after the move as follows. Start with the group containing the played stone. For each group to examine, reject the move if the group has fewer than two liberties. For every liberty of that group, reject the move if any adjacent point is empty or contains an opposing stone. Otherwise add the friendly groups at those adjacent points for examination. Examine each group only once. If every group has been examined without rejection, the move is safe eye-filling.</p>
+        <p data-i18n="botSafeEyeChoice">If multiple safe eye-filling moves are available, choose one uniformly at random (implemented by checking eye-filling candidates in random order and taking the first absolutely safe move).</p>
         <h3 data-i18n="botEndTitle">Passing and automatic finish</h3>
-        <p data-i18n="botEndText">A position where every eligible move is eye-filling is called the “endgame stage”. At this stage, the Level 1 policy chooses pass, and the Level 2 policy also chooses pass if no tactical move is available. The Level 5–7 policies switch to the “endgame-stage move selection” described below. Levels 3–4 follow the policy chosen for that turn.</p>
-        <p data-i18n="botEndDialog">In Level 1–2 games, an automatic-finish prompt appears upon reaching the endgame stage. Starting automatic finish from the prompt or the Auto button first lets the selected bot level play both sides, excluding eye-filling moves from its candidates during this phase. When either player reaches the endgame stage, or the bot attempts a second consecutive pass or a move that recreates a board position seen during this automatic-finish run, both sides use the endgame-stage move selection for the rest of the run.</p>
+        <p data-i18n="botEndText">A position where every eligible move is eye-filling is called the “endgame stage”. At this stage, the Level 0–1 policies choose pass, and the Level 2 policy also chooses pass if no tactical move is available. The Level 5–9 policies switch to the “endgame-stage move selection” described below. Levels 3–4 follow the policy chosen for that turn.</p>
+        <p data-i18n="botEndDialog">In Level 0–2 games, an automatic-finish prompt appears upon reaching the endgame stage (or when the bot is about to pass). Starting automatic finish from the prompt or the Auto button first lets the selected bot level play both sides, excluding eye-filling moves from its candidates during this phase. When either player reaches the endgame stage, or the bot attempts a second consecutive pass or a move that recreates a board position seen during this automatic-finish run, both sides use the endgame-stage move selection for the rest of the run.</p>
         <p class="formula-lines" data-i18n="botFallbackText">Endgame-stage move selection uses the following scoring rule.
 25 × captured stones + 1.5 × min(liberties of the resulting friendly group,6) − 25 if that group has one liberty
 + 12 × adjacent own stones in one-liberty groups before the move
-+ 1000 × number of resolved groups + a uniform random number in [0,2) − 0.12 × Manhattan distance to center</p>
++ 1000 × number of resolved groups + a uniform random number in [0,0.02)
+− 0.01 × board-edge penalty
++ 0.03 × adjacent empty points or opposing stones at the played point</p>
         <p data-i18n="botResolvedText">A “resolved group” is either an opposing group that was captured or a group that had one liberty before the move and at least two liberties afterward.</p>
-        <p data-i18n="botFallbackCandidates">The candidate moves for selection are all eligible moves except the following:</p>
-        <ul>
-          <li data-i18n="botFallbackExcludeWeak">Moves that create a friendly group of two or more stones with only one liberty without resolving any group</li>
-          <li data-i18n="botFallbackExcludeRepeat">During automatic finish, moves that recreate a board position already seen in that automatic-finish run</li>
-        </ul>
+        <p data-i18n="botFallbackCandidates">Determine candidate moves by applying these rules in order:</p>
+        <ol>
+          <li data-i18n="botFallbackExcludeInvalid">Exclude ineligible moves.</li>
+          <li data-i18n="botFallbackExcludeCapture">For Level 0, exclude moves that capture the user's stones.</li>
+          <li data-i18n="botFallbackExcludeRepeat">During automatic finish, exclude moves that recreate a board position already seen in that run.</li>
+          <li data-i18n="botFallbackAllowResolved">Allow moves that resolve at least one group.</li>
+          <li data-i18n="botFallbackAllowLiberties">Allow moves whose resulting friendly group has at least two liberties.</li>
+          <li data-i18n="botFallbackExcludeLarge">Exclude moves whose resulting friendly group has three or more stones.</li>
+          <li data-i18n="botFallbackAllowCapture">Allow moves if playing again at the resulting friendly group’s sole liberty would capture opposing stones.</li>
+          <li data-i18n="botFallbackExcludeOther">Exclude all other moves.</li>
+        </ol>
         <p data-i18n="botFallbackRules">If any remaining candidate is not eye-filling, select the highest-scoring move among those candidates. Otherwise, select the highest-scoring move among all remaining candidates. Pass if no candidates remain.</p>
+        <h3 data-i18n="botOptimizationTitle">Implementation optimizations</h3>
+        <p data-i18n="botOptimizationIntro">Levels 5–9 use the following optimizations. These are intended to speed up computation without changing which move is selected. However, floating-point rounding differences can sometimes result in a different move being selected.</p>
+        <ul>
+          <li><strong data-i18n="botOptNeighborName">Neighbor cache</strong>: <span data-i18n="botOptNeighborText">The orthogonally adjacent intersections of every point are precomputed and reused for each board size.</span></li>
+          <li><strong data-i18n="botOptGroupName">Group reuse</strong>: <span data-i18n="botOptGroupText">Groups and liberties are analyzed once per position; for each candidate move, only the group information affected by the move is updated.</span></li>
+          <li><strong data-i18n="botOptDeltaName">Delta evaluation</strong>: <span data-i18n="botOptDeltaText">Candidate positions are evaluated by adding and subtracting only the contributions of groups changed by the move, starting from the evaluation of the current position.</span></li>
+          <li><strong data-i18n="botOptMarksName">Liberty marks</strong>: <span data-i18n="botOptMarksText">To detect duplicates when enumerating liberties, a Uint16Array indexed by board point is reused by recording distinct markers for each group or candidate move.</span></li>
+          <li><strong data-i18n="botOptLeafName">Leaf reuse</strong>: <span data-i18n="botOptLeafText">Position evaluations computed during preliminary move ranking are reused at search leaves.</span></li>
+          <li><strong data-i18n="botOptBoundsName">Cross-candidate pruning</strong>: <span data-i18n="botOptBoundsText">In Levels 6–9, scores found for other candidate moves are used to skip unnecessary searches. In the preliminary three-ply search of Levels 7–9, a search is stopped once its move cannot make the top three or six moves chosen for re-search. In Level 6’s three-ply search and Levels 7–9’s five-ply re-search, a search is stopped once its move cannot qualify for the final randomized selection. Both use upper score bounds provided by alpha–beta search.</span></li>
+        </ul>
+        <p data-i18n="botOptimizationStudy">Ablation study:</p>
+        <p data-i18n="botOptimizationMethod">For Level 9, each position was measured 11 times with Node.js 24.22.1, and the medians were averaged over 36 positions per board size.</p>
+        <div class="records-scroll optimization-scroll">
+          <table class="records-table">
+            <caption data-i18n="botOptimizationTableTitle">Execution time (ms)</caption>
+            <thead><tr><th></th><th data-i18n="size5">5 × 5</th><th data-i18n="size7">7 × 7</th><th data-i18n="size9">9 × 9</th></tr></thead>
+            <tbody>
+              <tr><th data-i18n="botOptimizationAllOn">All on</th><td>2.92 (100%)</td><td>8.86 (100%)</td><td>14.64 (100%)</td></tr>
+              <tr><th data-i18n="botOptimizationNoNeighbor">Neighbor cache off</th><td>2.97 (102%)</td><td>10.13 (114%)</td><td>17.05 (116%)</td></tr>
+              <tr><th data-i18n="botOptimizationNoGroups">Group reuse off</th><td>7.54 (258%)</td><td>45.56 (514%)</td><td>138.93 (949%)</td></tr>
+              <tr><th data-i18n="botOptimizationNoDelta">Delta evaluation off</th><td>2.98 (102%)</td><td>9.02 (102%)</td><td>18.64 (127%)</td></tr>
+              <tr><th data-i18n="botOptimizationNoMarks">Liberty marks off</th><td>3.22 (110%)</td><td>9.28 (105%)</td><td>19.49 (133%)</td></tr>
+              <tr><th data-i18n="botOptimizationNoLeaf">Leaf reuse off</th><td>3.84 (131%)</td><td>14.81 (167%)</td><td>21.99 (150%)</td></tr>
+              <tr><th data-i18n="botOptimizationNoPreliminaryBounds">Three-ply cross-candidate pruning off</th><td>4.50 (154%)</td><td>12.28 (139%)</td><td>19.58 (134%)</td></tr>
+              <tr><th data-i18n="botOptimizationNoResearchBounds">Re-search cross-candidate pruning off</th><td>4.37 (150%)</td><td>14.95 (169%)</td><td>27.86 (190%)</td></tr>
+              <tr><th data-i18n="botOptimizationAllOff">All off</th><td>20.01 (685%)</td><td>102.92 (1161%)</td><td>265.56 (1813%)</td></tr>
+            </tbody>
+          </table>
+        </div>
         <h3 data-i18n="botReferenceTitle">Reference</h3>
         <p><span data-i18n="botReferenceText">The evaluation term “own average liberties − opponent average liberties” is based on the Average Liberty Player in Section 6 of</span> <a href="https://ijcai.org/proceedings/2007/170" target="_blank" rel="noopener noreferrer">Silver, Sutton &amp; Müller, Reinforcement Learning of Local Shape in the Game of Go (IJCAI2007)</a>.</p>
       </div>
@@ -936,17 +1110,21 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
     </dialog>
     <dialog id="explanation-dialog">
       <h2 data-i18n="explain">Explain</h2>
-      <div class="dialog-actions">
-        <button id="explain-captures" data-i18n="captures">Captured stones</button>
-        <button id="explain-eyes" data-i18n="eyes">Remaining empty points</button>
+      <div class="dialog-actions choice-layout">
+        <div class="choices">
+          <button id="explain-captures" data-i18n="captures">Captured stones</button>
+          <button id="explain-eyes" data-i18n="eyes">Remaining empty points</button>
+        </div>
         <button id="explanation-close" data-i18n="close">Close</button>
       </div>
     </dialog>
     <dialog id="game-dialog">
       <p data-i18n="startQuestion">Where would you like to start?</p>
-      <div class="dialog-actions">
-        <button id="game-new" data-i18n="fromStart">From the start</button>
-        <button id="game-current" data-i18n="fromBoard">From this board</button>
+      <div class="dialog-actions choice-layout">
+        <div class="choices">
+          <button id="game-new" data-i18n="fromStart">From the start</button>
+          <button id="game-current" data-i18n="fromBoard">From this position</button>
+        </div>
         <button id="game-cancel" data-i18n="cancel">Cancel</button>
       </div>
     </dialog>
@@ -971,6 +1149,7 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         "size5": ["5 × 5", "5路盤"],
         "size7": ["7 × 7", "7路盤"],
         "size9": ["9 × 9", "9路盤"],
+        "level0": ["Level 0", "レベル0"],
         "level1": ["Level 1", "レベル1"],
         "level2": ["Level 2", "レベル2"],
         "level3": ["Level 3", "レベル3"],
@@ -978,10 +1157,13 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         "level5": ["Level 5", "レベル5"],
         "level6": ["Level 6", "レベル6"],
         "level7": ["Level 7", "レベル7"],
+        "level8": ["Level 8", "レベル8"],
+        "level9": ["Level 9", "レベル9"],
         "playBlack": ["Black", "黒番"],
         "playWhite": ["White", "白番"],
         "play": ["Play", "対局"],
         "free": ["Free", "検討"],
+        "debug": ["Debug", "Debug"],
         "edit": ["Edit", "編集"],
         "newTab": ["New tab", "新タブ"],
         "editTurnToast": ["Select the turn after editing using the stone-count panel", "編集後の手番を石数パネルで選択"],
@@ -1014,6 +1196,7 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         "explain": ["Explain", "解説"],
         "auto": ["Auto", "自動終局"],
         "new": ["New", "もう一局"],
+        "clear": ["Clear", "クリア"],
         "resume": ["Resume", "復帰"],
         "back": ["Back", "戻る"],
         "close": ["Close", "閉じる"],
@@ -1023,7 +1206,7 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         "controls": ["Controls", "操作"],
         "twoPasses": ["Two consecutive passes end the game.", "両者が続けてパスすると終局します。"],
         "autoHelp": ["Use Auto when you want the computer to fill in the remaining moves.", "最後まで埋めるのがめんどうになったら、自動終局ボタンを使ってください。"],
-        "reviewScrubHelp": ["In Review, tap or drag the yellow message bar below the board to move through moves. Auto-finished moves have a different tint.", "「ふり返り」では盤の下の黄色いメッセージ欄をタップ・ドラッグして手を移動できます。自動終局で打った部分は色が変わります。"],
+        "reviewScrubHelp": ["In Review, tap or drag the yellow message bar below the board to move through moves. Segments corresponding to automatic finishing or endgame-stage move selection have different tints.", "「ふり返り」では盤の下の黄色いメッセージ欄をタップ・ドラッグして手を移動できます。自動終局や終局段階用の着手選択による部分は色が変わります。"],
         "reviewHoldHelp": ["In Review, hold ＜ or ＞ to move continuously.", "「ふり返り」の＜＞ボタンは長押しで連続移動できます。"],
         "keyboardHelp": ["Use ← or ↑ to go back one move. In Review, use → or ↓ to advance one move, and Home/End to jump to the beginning/end. Backspace undoes the last move.", "キーボードの←・↑で1手戻れます。ふり返り中は→・↓で1手進み、Home/Endで最初・最後に移動できます。Backspaceキーで「待った」ができます。"],
         "eraseHelp": ["In Edit mode, you can also right-click to remove stones.", "「編集」モードでは、右クリックでも石を消せます。"],
@@ -1038,6 +1221,7 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         "botAnswer": ["See details", "詳しく見る"],
         "botDialogTitle": ["About the bot", "ボットについて"],
         "botSummaryTitle": ["Level overview", "各レベルの概要"],
+        "botSummary0": ["Level 0: Like Level 1, but excludes capturing moves.", "レベル0：レベル1から、石を取る手を除外。"],
         "botSummary1": ["Level 1: Randomly plays next to existing stones.", "レベル1：既存の石の隣へランダムに。"],
         "botSummary2": ["Level 2: Captures stones when possible, plays to escape atari, and otherwise follows Level 1.", "レベル2：取れる石は取る、アタリは逃げる、それ以外はレベル1。"],
         "botSummary3": ["Level 3: Mostly follows Level 2, occasionally Level 5.", "レベル3：レベル2をベースに、ときどきレベル5。"],
@@ -1045,50 +1229,137 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         "botSummary5": ["Level 5: Looks one move ahead. Evaluates positions by stone counts, total liberties, and other factors.", "レベル5：1手読み。石数や合計ダメ数などで局面を評価。"],
         "botSummary6": ["Level 6: Looks three moves ahead. Adds average liberties per group to the evaluation.", "レベル6：3手読み。局面評価に「石塊の平均ダメ数」を追加。"],
         "botSummary7": ["Level 7: Looks five moves ahead. Gives more weight to average liberties in the evaluation.", "レベル7：5手読み。局面評価は平均ダメ数の重みを強化。"],
+        "botSummary8": ["Level 8: Looks five moves ahead. Uses a wider search than Level 7.", "レベル8：5手読み。レベル7の探索幅を拡大。"],
+        "botSummary9": ["Level 9: Looks five moves ahead. Uses a position evaluation learned from game data.", "レベル9：5手読み。対局データから学習された局面評価を使用。"],
+        "botTableLearned": ["Learned position evaluation", "局面評価の学習"],
+        "botTableDifferentMethod": ["Different method", "別方式"],
+        "botLevel9": ["Level 9: As in Level 8, re-searches the top six moves selected by a three-ply search to a depth of five plies. Its position evaluation uses a linear prediction learned from game data.", "レベル9：レベル8と同様に、3手読みで選んだ上位6手を5手読みで再探索します。局面評価には、対局データから学習した線形予測を用います。"],
+        "botEvaluation9Title": ["Position evaluation V (Level 9)", "局面評価値V（レベル9）"],
+        "botEvaluation9Intro": ["The Level 9 position evaluation V uses the predicted score difference P described next. Its sign is adjusted to the viewpoint of the player who started the search. Also, for a position where two consecutive passes have ended the game, V is instead the actual score difference from that player’s viewpoint.", "レベル9の局面評価値Vには、次に述べる予測点差Pを用います。ただし符号は「探索開始側から見た値」に直します。また、連続2パスで終局した局面では、探索開始側から見た実際の点差をそのままVとします。"],
+        "botPredictionTitle": ["Predicted score difference P", "予測点差P"],
+        "botPredictionDefinition": ["Define the “score difference” as 100 times (own stones on the board at the end of the game minus opposing stones). Let P denote its predicted value from the viewpoint of the player to move in the current position.", "終局時の「自分側の盤上石数 − 相手側の盤上石数」の100倍を「点差」と呼びます。局面で次に打つ側から見た点差の予測値をPで表します。"],
+        "botPredictionFormula": ["P is the weighted sum of the following 20 features (multiply each feature by its coefficient and add the results), plus the constant 99.56385099. “Own” is the player to move, and “opponent” is the other player.", "Pは、下記の計20特徴量の重みつき和（各特徴量に係数を掛けて合計）に定数99.56385099を加えた値です。「自分側」は次に打つ側、「相手側」はその反対側を指します。"],
+        "botPredictionFeatureHeading": ["Feature (own and opponent)", "特徴量（自分側および相手側）"],
+        "botPredictionOwnHeading": ["Own coefficient", "自分側の係数"],
+        "botPredictionOpponentHeading": ["Opponent coefficient", "相手側の係数"],
+        "botPredictionEmpty": ["If a player has no groups, that player’s mean liberties are 0.", "石塊がない側の平均ダメは0とします。"],
+        "botTrainingTitle": ["How the coefficients were determined", "係数の決定方法"],
+        "botTrainingIntro": ["The coefficients of the predicted score difference P were obtained by linear regression on 9×9 game data.", "予測点差Pの係数は、9路盤の対局データを用いた線形回帰によって求めました。"],
+        "botTrainingData": ["The regression data came from games between Level 8 and various experimental bots developed during testing. From 1,582 games that ended with two consecutive passes, a total of 26,545 positions were collected by sampling every fifth move starting after move six. The positions were divided into 21,695 training positions and 4,850 validation positions (positions from games using the same random seed were assigned to the same set).", "線形回帰用のデータとして、開発中に試作された様々なボットとレベル8との対局棋譜を使用しました。連続2パスで終局した1,582局から、開始後6手以降の局面を5手ごとに抽出し、計26,545局面を収集しました。これらを学習用21,695局面と検証用4,850局面に分けました（対局時の乱数seedが共通の局面は同じ側に割り当て）。"],
+        "botTrainingRegression": ["Ridge regression used the 20 features of each position as explanatory variables and the final score difference as the target variable. Features were standardized using the training data’s means and standard deviations. The score difference was taken from the viewpoint of the player to move in each position.", "各局面から求めた20特徴量を説明変数、終局時の点差を目的変数として、リッジ回帰を行いました。特徴量は学習データの平均と標準偏差を用いて標準化し、点差は各局面で次に打つ側から見た値としました。"],
+        "botTrainingPrior": ["Call the coefficients obtained by expressing the Level 8 position evaluation formula in terms of the same 20 features the “reference coefficients”. Ridge regression used a regularization term that penalized deviations from these reference coefficients. The regularization strength was 0.01. The coefficients shown in the table above are the regression coefficients converted for use with the original (unstandardized) features.", "レベル8の局面評価式を20特徴量に読みかえた係数を、「基準係数」と呼ぶことにします。リッジ回帰の正則化には、この基準係数からのずれを抑制する正則化項を用いました。正則化係数は0.01です。このリッジ回帰で得られた係数を、元の特徴量（正規化なし）に適用できる値に換算したものが、上記の表に掲載されています。"],
+        "botTrainingStrengthSelection": ["The regularization strength was selected based on prediction errors on the validation positions and actual game results.", "正則化係数は、検証用局面での予測誤差やボットの実際の対局成績にもとづいて定めました。"],
+        "botTrainingNoteTitle": ["Additional notes", "補足"],
+        "botTrainingNote": ["The resulting coefficients are stored as constants in this page’s program, so no learning occurs during play. The same coefficients learned from 9×9 games are also used on 5×5 and 7×7 boards.", "こうして決定した係数はこのページのプログラムに定数として書かれており、対局中には学習しません。5路盤・7路盤でも、9路盤の対局から求めた同じ係数を使用します。"],
+        "botPredictionFeature1": ["Stones in groups with 1 liberty", "ダメ1個の石塊に属する石数"],
+        "botPredictionFeature2": ["Stones in groups with 2 liberties", "ダメ2個の石塊に属する石数"],
+        "botPredictionFeature3": ["Stones in groups with 3 liberties", "ダメ3個の石塊に属する石数"],
+        "botPredictionFeature4": ["Stones in groups with 4 or more liberties", "ダメ4個以上の石塊に属する石数"],
+        "botPredictionFeature5": ["Number of groups with 1 liberty", "ダメ1個の石塊数"],
+        "botPredictionFeature6": ["Number of groups with 2 liberties", "ダメ2個の石塊数"],
+        "botPredictionFeature7": ["Number of groups with 3 liberties", "ダメ3個の石塊数"],
+        "botPredictionFeature8": ["Number of groups with 4 or more liberties", "ダメ4個以上の石塊数"],
+        "botPredictionFeature9": ["Sum of min(liberties,6) over groups", "各石塊のmin(ダメ数,6)の合計"],
+        "botPredictionFeature10": ["Mean of min(liberties,5) over groups", "各石塊のmin(ダメ数,5)の平均"],
         "botSummaryEnd": ["See below for comparisons between levels and algorithm details.", "レベル間の強弱やアルゴリズムの詳細は、以下をご覧ください。"],
+        "botDebugTip": ["Tips: Select Debug from the Play menu to see the bot's move probabilities. The upper row shows the current bot and the lower row shows the previously selected bot. Probabilities are not shown for random bots, random opening moves, or the endgame stage.", "Tips: 対局メニューで Debug を選ぶと、ボットの着手確率を表示します。上段が現在のボット、下段が直前に選んでいたボットです。ただし、ランダムボットや開幕のランダム打ちや終局段階では表示されません。"],
         "botCommonTitle": ["Shared definitions and rules", "共通の用語と前提"],
+        "botGameEndText": ["Two consecutive passes end the game; compare the number of black stones with the number of white stones plus 7.5.", "連続2パスで終局し、黒の石数と「白の石数+7.5」を比較します。"],
+        "botNeighborText": ["Let N be the board size, with (x,y) = (0,0) at the upper left, and define the point index i = y × N + x. Define the “board-edge penalty” at each board point as p = ε max(|dx|,|dy|) + ε^2 (|dx| + |dy|). Here dx and dy are coordinate differences from the board center, and ε = 0.12.", "盤の大きさをNとし、左上を(x,y)=(0,0)、交点番号をi=y×N+xとします。盤上各点の「盤端ペナルティ」を p = ε max(|dx|,|dy|) + ε^2 (|dx| + |dy|) で定義します。ここに、dx, dy は中心からの座標差、ε = 0.12 です。"],
         "botCommonText": ["A group is a set of connected stones of one color; its liberties are the distinct adjacent empty intersections. An “eligible move” is a move on an empty point that does not violate simple ko and leaves the played stone on the board. To apply a move, first remove neighboring enemy groups with no liberties, then remove the new friendly group if it has no liberties. Simple ko forbids restoring the board from just before the preceding move; a pass clears this comparison. The bots choose eligible moves or pass.", "「石塊」は上下左右でつながった同色の石の集まり、「ダメ」はその石塊に隣接する空点（重複を除く）です。空点に打ち、単純劫に違反せず、打った石が盤上に残る着手を「有効手」と呼びます。着手時には、ダメが0になった隣接する相手石塊を取り、続いて自石塊のダメが0なら自石塊も取り除きます。直前の着手前の盤面を再現する手は単純劫で禁止され、パスで比較対象が解除されます。ボットは有効手またはパスを選びます。"],
-        "botNeighborText": ["Let N be the board size, with (x,y) = (0,0) at the upper left, and define the point index i = y × N + x. Two consecutive passes end the game; compare the number of black stones with the number of white stones plus 7.5.", "盤の大きさをNとし、左上を(x,y)=(0,0)、交点番号をi=y×N+xとします。連続2パスで終局し、黒の石数と「白の石数+7.5」を比較します。"],
-        "botEyeText": ["An “eye-filling move” is an eligible move that captures no enemy stones and whose existing orthogonal neighbors are all friendly stones (including a move connecting a false eye). However, if the resulting friendly group has at least two liberties and an adjacent friendly group had just one liberty before the move (that is, a connection through a false eye rescuing a group in atari), the move is not classified as eye-filling. This definition is used both to filter moves for search and to decide whether ordinary play is finished.", "「眼を埋める手」は、相手石を取らず、存在する上下左右の隣接点がすべて自石である有効手です（欠け目をつなぐ手も含む）。ただし、着手後の自石塊にダメが2個以上あり、かつ着手前に隣接する自石塊のいずれかのダメが1個なら（つまり、アタリされて欠け目をつなぐ手）、眼を埋める手には分類しません。この定義は探索する手の選別と、通常の着手がなくなったかどうかの判定に使います。"],
+        "botEyeIntro": ["An “eye-filling move” is an eligible move that captures no enemy stones and whose existing orthogonal neighbors are all friendly stones. However, a move is not classified as eye-filling if either of the following applies.", "「眼を埋める手」は、相手石を取らず、存在する上下左右の隣接点がすべて自石である有効手です。ただし、以下のいずれかに該当する場合は、眼を埋める手には分類しません。"],
+        "botEyeFalseEye": ["[False eye] All diagonal neighbors are occupied, none of them is an opposing stone in atari, and at least two are opposing stones (at least one at an edge or corner).", "［欠け目］斜めの隣接点がすべて石であり、それらは「アタリの相手石」を含まず、しかも相手石を2つ以上（辺や隅では1つ以上）含む"],
+        "botEyeEscapeAtari": ["[Escaping atari] The resulting friendly group has at least two liberties, and an adjacent friendly group had just one liberty before the move.", "［アタリを逃げる手］着手後の自石塊にダメが2個以上あり、かつ着手前に隣接する自石塊のいずれかのダメが1個"],
+        "botEyeEnd": ["This definition is used both to filter moves for search and to decide whether ordinary play is finished.", "この定義は探索する手の選別と、通常の着手がなくなったかどうかの判定に使います。"],
         "botTacticalText": ["A “tactical move” is an eligible move that captures at least one enemy stone or plays at the sole liberty of a friendly group that had one liberty before the move; the latter need not actually save that group. All other eligible moves are “non-tactical moves”. Tactical moves remain in the search move set regardless of their preliminary ranking.", "「戦術手」は、相手石を1個以上取る有効手、または着手前にダメが1個だった自石塊の唯一のダメに打つ有効手です。後者は実際にアタリを解消するとは限りません。それ以外の有効手を「非戦術手」と呼びます。戦術手は予備点の順位が低くても探索対象手に残します。"],
-        "botLevelsTitle": ["Levels 1–4", "レベル1～4"],
+        "botLevelsTitle": ["Levels 0–4", "レベル0～4"],
+        "botLevel0": ["Level 0: Excludes capturing moves from candidates and otherwise plays like Level 1. Does not capture the user's stones even during automatic finish.", "レベル0：石を取る手を候補から除いて、レベル1と同様に着手します。自動終局中もユーザの石は取りません。"],
         "botLevel1": ["Level 1: From all eligible moves, form a group of moves adjacent to an enemy stone and a group adjacent to a friendly stone. Randomly choose which group to prefer, each with probability 1/2. If that group is empty, use the other; if both are empty, use all eligible moves as the choice set. Choose uniformly at random from the choice set. Pass if there are no eligible moves.", "レベル1：全有効手から「相手石に隣接する候補群」と「自石に隣接する候補群」を作ります。どちらの候補群を優先するか、確率半々でランダムに選択します。選んだ群が空なら他方を使い、両方とも空なら全有効手を候補とします。その中から一様ランダムに選択します。有効手がなければパスします。"],
         "botLevel2": ["Level 2: If any eligible move captures an enemy stone, choose uniformly at random from such moves. Otherwise, choose uniformly from eligible moves at the sole liberty of a friendly group that currently has one liberty (the move need not remove atari). If neither is available, use the Level 1 method.", "レベル2：相手石を1個以上取る有効手があれば、その中から一様ランダムに選択します。なければ、現在ダメが1個の自石塊の唯一のダメに打つ有効手から一様ランダムに選択します（実際にアタリを解消するかは問いません）。どちらもなければレベル1の方式を使います。"],
         "botLevel3": ["Level 3: On each turn independently, choose the Level 2 method with probability 72%, or the Level 5 method with probability 28%.", "レベル3：毎手独立に、確率72%でレベル2の方式、28%でレベル5の方式を選びます。"],
         "botLevel4": ["Level 4: On each turn independently, choose the Level 2 method with probability 42%, or the Level 5 method with probability 58%.", "レベル4：毎手独立に、確率42%でレベル2の方式、58%でレベル5の方式を選びます。"],
-        "botSearchLevelsTitle": ["Levels 5–7", "レベル5～7"],
-        "botSearchOverview": ["Levels 5–7 differ in search depth d (counting the bot’s next move) and the average-liberty weight w in the position evaluation: Level 5 uses d = 1 and w = 0; Level 6 uses d = 3 and w = 5; Level 7 uses d = 5 and w = 10. At every level, the bot first constructs the ordered search move list M, obtains search scores S from position evaluations V at search leaves, and selects a move at random with probabilities determined by S (here V is evaluated from the viewpoint of the player who started the search). These quantities and the move lists are defined below.", "レベル5～7は、探索の深さd（これから打つ1手を含む）と、局面評価値における平均ダメの重みwが異なります。レベル5はd=1・w=0、レベル6はd=3・w=5、レベル7はd=5・w=10です。どのレベルでも、探索対象手リストMをまず作成し、探索末端の局面評価値Vから探索評価値Sを求め、Sに応じた確率で着手をランダムに選択します（ここでのVは探索を始めた側から見た値です）。各値と手の集合・リストは以下で定義します。"],
+        "botSearchLevelsTitle": ["Levels 5–9", "レベル5～9"],
+        "botSearchDifferencesIntro": ["The differences between Levels 5–9 are shown below (precise definitions follow).", "レベル5～9の違いは次のとおりです（各項目の正確な意味は後述）。"],
+        "botTableDepth": ["Depth", "読みの深さ"],
+        "botTableWidth": ["Width", "読みの幅"],
+        "botTableAverageWeight": ["Avg. liberty weight", "平均ダメの重み"],
+        "botTableResearchCandidates": ["Re-search candidates", "再探索候補手"],
+        "botTableResearchWidth": ["Re-search width", "再探索の幅"],
+        "botSearchOverview": ["In Levels 7–9, the bot first narrows down candidates with a three-ply search and then re-searches them to a depth of five plies. At every level, during search, the bot constructs the ordered search move list M, obtains search scores S from position evaluations V at search leaves, and randomly selects a move with probabilities determined by S (here V is evaluated from the viewpoint of the player who started the search). However, if pass is selected, the bot attempts the “safe eye-filling move” described below. These values and the move sets and lists are defined below.", "レベル7～9では、まず3手読みで候補を絞ってから5手読みで再探索します。どのレベルでも、探索時に探索対象手リストMを作成し、探索末端の局面評価値Vから探索評価値Sを求め、Sに応じた確率で着手をランダムに選択します（ここでのVは探索を始めた側から見た値です）。ただし、パスが選ばれた場合には、後述の「安全な眼埋め」を試みます。各値と手の集合・リストは以下で定義します。"],
         "botLevel5": ["Level 5: For each move m in M, set its search score S₁(m) to the position evaluation V immediately after playing m.", "レベル5：Mの各手mについて、着手直後の局面評価値Vを探索評価値S₁(m)とします。"],
         "botLevel6": ["Level 6: For each move m in M, search the opponent's reply and the bot's next move. Use alpha–beta minimax to determine the search score S₃(m) for m from the position evaluations V at the search leaves.", "レベル6：Mの各手mについて、相手の応手と自分の次の手まで探索します。探索末端の局面評価値Vから、αβ枝刈り付きミニマックス法により、mの探索評価値S₃(m)を求めます。"],
-        "botLevel7": ["Level 7: For each move m in M, calculate the three-ply search score S₃(m) as in Level 6. Let H be the ordered list of the three moves with highest S₃ (breaking ties by their original order in M). For each move m in H, search again five plies deep (with m as the first move) to obtain the search score S₅(m).", "レベル7：Mの各手mについて、レベル6と同じ方法で3手読みの探索評価値S₃(m)を求めます。このS₃が高い上位3手を再探索対象手リストHとします（同点はMで先に並んだ手を優先）。Hの各手mについて、（mを1手目として）5手先まで改めて探索し、探索評価値S₅(m)を求めます。"],
-        "botEvaluationTitle": ["Position evaluation V", "局面評価値V"],
+        "botLevel7": ["Level 7: For each move m in M, calculate the three-ply search score S₃(m) as in Level 6. Let H be the ordered list of the three moves with highest S₃ (breaking ties by their original order in M). In a second pass, re-search each move m in H to a depth of five plies (with m as the first move) to obtain the search score S₅(m).", "レベル7：Mの各手mについて、レベル6と同じ方法で3手読みの探索評価値S₃(m)を求めます。このS₃が高い上位3手を再探索対象手リストHとします（同点はMで先に並んだ手を優先）。Hの各手mについて、（mを1手目として）5手先まで改めて再探索し、探索評価値S₅(m)を求めます。"],
+        "botLevel8": ["Level 8: As in Level 7, first calculate the three-ply search score S₃ for each move. Let H be the six moves with the highest S₃. In a second pass, re-search each move in H to a depth of five plies to obtain S₅.", "レベル8：レベル7と同様に、まず3手読みの探索評価値S₃を求めます。このS₃が高い上位6手を再探索対象手リストHとし、それぞれ5手先まで改めて再探索してS₅を求めます。"],
+        "botEvaluationTitle": ["Position evaluation V (Levels 5–8)", "局面評価値V（レベル5～8）"],
         "botEvaluationIntro": ["The position evaluation V is the sum of the stone score A, the liberty score D, and the average-liberty score G.", "局面評価値Vは、石数点A、ダメ点D、平均ダメ点Gの合計です。"],
         "botEvaluationMaterial": ["For each group on board P (with n stones and ℓ liberties), its stone score is αn (α = 65 if ℓ = 1, α = 90 if ℓ = 2, and α = 100 otherwise). Its liberty score is 2min(ℓ,6). The totals across all groups on P give A and D, counting groups belonging to the evaluating player positively and opposing groups negatively.", "盤面Pの各石塊（石数n、ダメ数ℓ）に対して、石数点はαn（ℓ=1ならα=65、ℓ=2ならα=90、それ以外はα=100）です。また、ダメ点は2min(ℓ,6)です。全石塊についてのこれらの合計を、盤面Pの石数点Aおよびダメ点Dと定めます（評価する側の石塊はプラス、相手の石塊はマイナスとして合計）。"],
         "botEvaluationAverage": ["The average-liberty score G is the difference between the average liberties of the evaluating player’s groups and opposing groups, multiplied by weight w. To discourage unnatural moves, this app actually averages min(liberties,5) for each group. The average is 0 if there are no groups of that color.", "平均ダメ点Gは、「評価する側の石塊たちの平均ダメ数 − 相手の石塊たちの平均ダメ数」に重みwを掛けた値です。ただし本アプリでは、不自然な着手を減らすために、「各石塊のmin(ダメ数,5)」の平均値を実際には用います。該当する色の石塊がない場合の平均ダメは0です。"],
         "botEvaluationTerminal": ["For a position where two consecutive passes have ended the game, the position evaluation V is instead 100 times the difference between the evaluating player’s stone count and the opponent’s stone count.", "なお、連続2パスで終局した局面の局面評価値Vは、上記のかわりに「評価する側の石数と相手側の石数の差」の100倍とします。"],
         "botRankingTitle": ["Search move list M", "探索対象手リストM"],
         "botRankingIntro": ["The search does not examine every eligible move. At each position it builds the search move list M using the preliminary score Q and examines only the moves in M.", "探索では、すべての有効手を調べるわけではありません。各局面で予備点Qにもとづいて探索対象手リストMを作り、Mに含まれる手だけを調べます。"],
-        "botRankingDefinition": ["At each position, let U be the set of all eligible moves except eye-filling moves. For each move m in U, define the preliminary score Q by the following formula.\nQ = V + 2k − 0.12b\nHere V is the position evaluation after the move (from the viewpoint of the player making the move), k is the number of stones captured by that move, and b is its Manhattan distance from the board center.", "各局面で、全有効手から「眼を埋める手」を除いた集合をUとします。Uの各手mについて、予備点Qを次の式で定義します。\nQ = V + 2k − 0.12b\nここに、Vは（着手する側から見た）着手後の局面評価値、kはその手で取った石数、bは盤中央からのマンハッタン距離です。"],
-        "botRankingText": ["Based on the preliminary score Q, define the search move list M as follows. Order the moves in U from highest to lowest Q, breaking ties by ascending point index i. Retain the top 12 moves and all tactical moves in M, preserving their Q order. However, in Level 7’s deeper search, from the second move onward, read “top 12 moves” as “top 2 moves” at each position. Append pass at the end of M, except for the 9×9 opening exception described below.", "予備点Qにもとづき、探索対象手リストMを次のように定めます。Qが大きい順にUの手を並べ、同点なら交点番号iの小さい手を先にします。上位12手および全戦術手を、Qによる順序を保ったままMに残します。ただし、レベル7の再探索では、2手目以降の各局面で「上位12手」を「上位2手」に読み替えます。パスは、後述する9路序盤の特例を除き、Mの末尾に加えます。"],
+        "botRankingDefinition": ["At each position, let U be the set of all eligible moves except eye-filling moves. For each move m in U, define the preliminary score Q by the following formula.\nQ = V + 2k − p\nHere V is the position evaluation after the move (from the viewpoint of the player making the move), k is the number of stones captured by that move, and p is the board-edge penalty for m.", "各局面で、全有効手から「眼を埋める手」を除いた集合をUとします。Uの各手mについて、予備点Qを次の式で定義します。\nQ = V + 2k − p\nここに、Vは（着手する側から見た）着手後の局面評価値、kはその手で取った石数、pはその手の盤端ペナルティです。"],
+        "botRankingText": ["Based on the preliminary score Q, define the search move list M as follows. Order the moves in U from highest to lowest Q, breaking ties by ascending point index i. Retain the top k moves and all tactical moves in M, preserving their Q order. Set k = 4 in Level 6, k = 1 from the second move onward in Level 7's re-search, and k = 4 from the second move onward in Levels 8–9's re-search; in all other cases, k = 12. Append pass at the end of M, except for the 9×9 opening exception described below.", "予備点Qにもとづき、探索対象手リストMを次のように定めます。Qが大きい順にUの手を並べ、同点なら交点番号iの小さい手を先にします。上位k手および全戦術手を、Qによる順序を保ったままMに残します。kはレベル6では4、レベル7の再探索の2手目以降では1、レベル8・9の再探索の2手目以降では4、それ以外では12です。パスは、後述する9路序盤の特例を除き、Mの末尾に加えます。"],
         "botSelectionTitle": ["Move selection", "着手の選択"],
-        "botSelectionText": ["The final candidate list C is the search move list M for Levels 5–6 and the deeper-search candidate list H for Level 7. The search score S used is S₁, S₃, or S₅, respectively. Let S_max be the highest search score in C. For each move m in C, retain it only if S_max − S(m) is at most the threshold (4 on 5×5, 2 on 7×7 and 9×9).", "最終的な着手選択の候補集合Cは、レベル5・6では探索対象手リストM、レベル7では再探索対象手リストHです。使用する探索評価値Sは、順にS₁、S₃、S₅です。C内の探索評価値の最大をS_maxとします。C内の各手mについて、S_max−S(m)が閾値以下の手だけを残します（5路盤では閾値4、7・9路盤では閾値2）。"],
+        "botSelectionText": ["The final candidate list C is the search move list M for Levels 5–6 and the re-search candidate list H for Levels 7–9. The search score S used is S₁ for Level 5, S₃ for Level 6, and S₅ for Levels 7–9. Let S_max be the highest search score in C. For each move m in C, retain it only if S_max − S(m) is at most the threshold (4 on 5×5, 2 on 7×7 and 9×9).", "最終的な着手選択の候補集合Cは、レベル5・6では探索対象手リストM、レベル7～9では再探索対象手リストHです。使用する探索評価値Sは、レベル5がS₁、レベル6がS₃、レベル7～9がS₅です。C内の探索評価値の最大をS_maxとします。C内の各手mについて、S_max−S(m)が閾値以下の手だけを残します（5路盤では閾値4、7・9路盤では閾値2）。"],
         "botSelectionWeights": ["For each remaining move m, define the sampling weight W(m) by the following formula and select a move at random with probability proportional to W:\nW(m) = exp((S(m) − S_max − δ(m))/T)\nHere T is the temperature and δ(m) is the 9×9 opening adjustment described in the next section.", "残った各手mの確率重みW(m)を次式で定め、このWに比例する確率で着手をランダムに選択します：\nW(m)=exp((S(m)−S_max−δ(m))/T)\nTは温度、δ(m)は次節で説明する9路序盤の補正です。"],
         "botSelectionTemperature": ["The temperature T decreases linearly from the first through the twelfth move and then stays constant. The initial and final temperatures are 2 → 0.5 on 5×5, 1 → 0.25 on 7×7, and 0.8 → 0.25 on 9×9.", "温度Tは初手から12手目にかけて線形に減衰し、その後は一定です。初期温度と最終温度は、5路盤では2→0.5、7路盤では1→0.25、9路盤では0.8→0.25です。"],
         "botSelectionNote": ["Note: Here the move count means the number of recorded moves, including passes. When switching from Free mode to Play mode, only the most recent contiguous history of legal alternating moves is counted.", "（注）ここでいう手数は正確には「パスも含めた記録済み手数」です。「検討」から「対局」に切り替える場合は、直近の合法な交互着手の履歴だけを手数に含めます。"],
-        "botOpeningTitle": ["9×9 opening exceptions", "9路序盤の特例"],
-        "botOpeningText": ["To discourage unnatural moves, the following exceptions apply only in the opening on 9×9. They apply when the bot is about to play one of the first five moves and at most four stones are on the board. At the current root position, omit pass from M and exclude non-tactical moves on the outermost two lines whose existing orthogonal neighbors are all empty before the move. When choosing the move, subtract δ(m) = 0.12 times the Manhattan distance of m from the center (4,4). Outside this opening, δ(m) = 0.", "不自然な着手を避けるため、9路の序盤に限って以下の特例を適用します。対局開始から5手目までで、盤上の石が4個以下の場合が対象です。このとき、その手番で最初に作るMからパスを除きます。また、盤端から2線以内にある非戦術手で、着手前に存在する上下左右の隣接交点がすべて空点の手をMから除きます。着手を選ぶ際には、手mと盤中央(4,4)とのマンハッタン距離に0.12を掛けたδ(m)を減点します。それ以外ではδ(m)=0です。"],
+        "botOpeningTitle": ["Opening exceptions", "序盤の特例"],
+        "botOpeningFirstMoves": ["In Levels 5–9, the first four moves (the first two moves by each bot) in a game starting from an empty board are chosen randomly without search. First choose a line uniformly: the 5th, 4th, or 3rd line on 9×9; the 4th or 3rd line on 7×7; or the 3rd or 2nd line on 5×5. Then choose a point on that line uniformly. If the point is already occupied, restart by choosing a line again.", "レベル5～9では、空盤から始まる対局の4手目まで（ボットの最初の2着手）を、探索によらずランダムに選びます。9路盤では5・4・3線、7路盤では4・3線、5路盤では3・2線から、まず線を一様ランダムに選び、次にその線上の交点を一様ランダムに選びます。すでに石がある交点を選んだ場合は、線の選択からやり直します。"],
+        "botOpeningText": ["To discourage unnatural moves, the following exceptions apply only in the opening on 9×9. They apply when the bot is about to play one of the first five moves and at most four stones are on the board. At the current root position, omit pass from M and exclude non-tactical moves on the outermost two lines whose existing orthogonal neighbors are all empty before the move. The adjustment δ described under “Move selection” is δ = p (where p is the board-edge penalty) only in this 9×9 opening, and δ = 0 otherwise.", "不自然な着手を避けるため、9路の序盤に限って以下の特例を適用します。対局開始から5手目までで、盤上の石が4個以下の場合が対象です。このとき、その手番で最初に作るMからパスを除きます。また、盤端から2線以内にある非戦術手で、着手前に存在する上下左右の隣接交点がすべて空点の手をMから除きます。「着手の選択」で述べた補正項δは、この9路序盤に限ってδ=p（pは盤端ペナルティ）とし、それ以外ではδ=0です。"],
         "botOpeningNote": ["For how moves are counted, see the note at the end of the preceding section.", "なお、手数の数え方は前節末の注記を参照してください。"],
+        "botSafeEyeTitle": ["Safe eye-filling move", "安全な眼埋め"],
+        "botSafeEyeIntro": ["In Levels 5–9, if the search selects pass, the bot first attempts the “safe eye-filling move” described below. If none is available, it passes.", "レベル5～9では、探索でパスが選ばれた場合には、以下で述べる「安全な眼埋め」をまず試みます。それができなかった場合はパスします。"],
+        "botSafeEyeDefinition": ["Let D(A) be the set of liberties of a group A. A set S of groups of the same color is “absolutely safe” if every group A in S satisfies both conditions below:", "石塊Aのダメの集合をD(A)とします。同じ色の石塊の集合Sについて、Sに属するすべての石塊Aが次の2条件を満たすとき、Sを「絶対安全」と呼びます。"],
+        "botSafeEyeLiberties": ["A has at least two liberties (|D(A)| ≥ 2).", "ダメが2個以上ある（|D(A)|≧2）。"],
+        "botSafeEyeNeighbors": ["Every point adjacent to each liberty of A belongs to some group in S.", "Aの各ダメに隣接するすべての交点が、Sのいずれかの石塊に属する。"],
+        "botSafeEyeMove": ["A group A is an “absolutely safe group” if there exists an absolutely safe set of groups S containing A. An “eye-filling move” is a “safe eye-filling move” if the group containing the played stone is absolutely safe after the move.", "ある石塊Aを含む絶対安全な石塊集合Sが存在するとき、Aを「絶対安全な石塊」と呼びます。着手後に、着手点を含む石塊が絶対安全になる「眼を埋める手」を「安全な眼埋め」と呼びます。"],
+        "botSafeEyeAlgorithm": ["Determine whether a move is safe eye-filling on the board after the move as follows. Start with the group containing the played stone. For each group to examine, reject the move if the group has fewer than two liberties. For every liberty of that group, reject the move if any adjacent point is empty or contains an opposing stone. Otherwise add the friendly groups at those adjacent points for examination. Examine each group only once. If every group has been examined without rejection, the move is safe eye-filling.", "安全な眼埋めかどうかは、着手後の盤面で次のように判定します。まず、着手点を含む石塊を調査対象とします。各調査対象の石塊について、ダメが2個未満なら失敗とします。また、その石塊の各ダメに隣接する交点に空点または相手石があれば失敗とし、自石があれば、その石塊を調査対象に追加します。同じ石塊は重複して調べません。追加された石塊をすべて調べ終えるまで失敗しなければ、その着手を安全な眼埋めと判定します。"],
+        "botSafeEyeChoice": ["If multiple safe eye-filling moves are available, choose one uniformly at random (implemented by checking eye-filling candidates in random order and taking the first absolutely safe move).", "安全な眼埋めが複数ある場合は、その中から一様ランダムに1手選びます（実装は、眼埋め候補をランダムな順序で調べ、最初に見つかった絶対安全な手を採用）。"],
         "botEndTitle": ["Passing and automatic finish", "パスと自動終局"],
-        "botEndText": ["A position where every eligible move is eye-filling is called the “endgame stage”. At this stage, the Level 1 policy chooses pass, and the Level 2 policy also chooses pass if no tactical move is available. The Level 5–7 policies switch to the “endgame-stage move selection” described below. Levels 3–4 follow the policy chosen for that turn.", "各手番で、すべての有効手が「眼を埋める手」である局面を「終局段階」と呼びます。終局段階では、レベル1の方式はパスを選び、レベル2の方式も戦術手がなければパスを選びます。レベル5～7の方式は以下の「終局段階用の着手選択」に切り替えます。レベル3・4はその手番に選ばれた方式に従います。"],
-        "botEndDialog": ["In Level 1–2 games, an automatic-finish prompt appears upon reaching the endgame stage. Starting automatic finish from the prompt or the Auto button first lets the selected bot level play both sides, excluding eye-filling moves from its candidates during this phase. When either player reaches the endgame stage, or the bot attempts a second consecutive pass or a move that recreates a board position seen during this automatic-finish run, both sides use the endgame-stage move selection for the rest of the run.", "レベル1・2との対局では、終局段階に達すると自動終局の案内を表示します。案内または「自動終局」ボタンから自動終局を開始すると、まず選択中のレベルのボットが黒白双方を打ちます。ただしその際、「眼を埋める手」は候補手から除きます。いずれかの手番で終局段階に達するか、連続2パスまたは既出盤面を再現する手を選ぼうとした時点で、以後は両者とも「終局段階用の着手選択」に切り替えます。"],
-        "botFallbackText": ["Endgame-stage move selection uses the following scoring rule.\n25 × captured stones + 1.5 × min(liberties of the resulting friendly group,6) − 25 if that group has one liberty\n+ 12 × adjacent own stones in one-liberty groups before the move\n+ 1000 × number of resolved groups + a uniform random number in [0,2) − 0.12 × Manhattan distance to center", "終局段階用の着手選択では、次の採点基準を用います。\n25×取った石数+1.5×min(着手後の自石塊のダメ数,6)−(ダメ1なら25)\n+12×着手前にダメ1の石塊に属していた隣接自石の個数\n+1000×解消した石塊数+0以上2未満の一様乱数−0.12×盤中央からのマンハッタン距離"],
+        "botEndText": ["A position where every eligible move is eye-filling is called the “endgame stage”. At this stage, the Level 0–1 policies choose pass, and the Level 2 policy also chooses pass if no tactical move is available. The Level 5–9 policies switch to the “endgame-stage move selection” described below. Levels 3–4 follow the policy chosen for that turn.", "各手番で、すべての有効手が「眼を埋める手」である局面を「終局段階」と呼びます。終局段階では、レベル0・1の方式はパスを選び、レベル2の方式も戦術手がなければパスを選びます。レベル5～9の方式は以下の「終局段階用の着手選択」に切り替えます。レベル3・4はその手番に選ばれた方式に従います。"],
+        "botEndDialog": ["In Level 0–2 games, an automatic-finish prompt appears upon reaching the endgame stage (or when the bot is about to pass). Starting automatic finish from the prompt or the Auto button first lets the selected bot level play both sides, excluding eye-filling moves from its candidates during this phase. When either player reaches the endgame stage, or the bot attempts a second consecutive pass or a move that recreates a board position seen during this automatic-finish run, both sides use the endgame-stage move selection for the rest of the run.", "レベル0～2との対局では、終局段階に達すると（あるいはボットがパスしようとすると）、自動終局の案内を表示します。案内または「自動終局」ボタンから自動終局を開始すると、まず選択中のレベルのボットが黒白双方を打ちます。ただしその際、「眼を埋める手」は候補手から除きます。いずれかの手番で終局段階に達するか、連続2パスまたは既出盤面を再現する手を選ぼうとした時点で、以後は両者とも「終局段階用の着手選択」に切り替えます。"],
+        "botFallbackText": ["Endgame-stage move selection uses the following scoring rule.\n25 × captured stones + 1.5 × min(liberties of the resulting friendly group,6) − 25 if that group has one liberty\n+ 12 × adjacent own stones in one-liberty groups before the move\n+ 1000 × number of resolved groups + a uniform random number in [0,0.02)\n− 0.01 × board-edge penalty\n+ 0.03 × adjacent empty points or opposing stones at the played point", "終局段階用の着手選択では、次の採点基準を用います。\n25×取った石数+1.5×min(着手後の自石塊のダメ数,6)−(ダメ1なら25)\n+12×着手前にダメ1の石塊に属していた隣接自石の個数\n+1000×解消した石塊数+0以上0.02未満の一様乱数\n−0.01×盤端ペナルティ\n+0.03×着手点に隣接する相手石または空点の個数"],
         "botResolvedText": ["A “resolved group” is either an opposing group that was captured or a group that had one liberty before the move and at least two liberties afterward.", "「解消した石塊」とは、「取られた相手石塊」、または、「着手前にダメが1つだった石塊で着手後にダメが2つ以上になったもの」を指します。"],
-        "botFallbackCandidates": ["The candidate moves for selection are all eligible moves except the following:", "選択の対象となる候補手は、すべての有効手のうち以下を除いたものです。"],
-        "botFallbackExcludeWeak": ["Moves that create a friendly group of two or more stones with only one liberty without resolving any group", "解消した石塊がなく、着手後の自石塊が石数2個以上・ダメ数1個となる手"],
-        "botFallbackExcludeRepeat": ["During automatic finish, moves that recreate a board position already seen in that automatic-finish run", "自動終局中に、その自動終局中ですでに現れた盤面を再現する手"],
+        "botFallbackCandidates": ["Determine candidate moves by applying these rules in order:", "選択の対象となる候補手は、以下の規則を上から順に適用して定めます。"],
+        "botFallbackExcludeInvalid": ["Exclude ineligible moves.", "非有効手は除外。"],
+        "botFallbackExcludeCapture": ["For Level 0, exclude moves that capture the user's stones.", "レベル0では、ユーザの石を取る手は除外。"],
+        "botFallbackExcludeRepeat": ["During automatic finish, exclude moves that recreate a board position already seen in that run.", "自動終局中に、その自動終局中ですでに現れた盤面を再現する手は除外。"],
+        "botFallbackAllowResolved": ["Allow moves that resolve at least one group.", "解消した石塊があれば許可。"],
+        "botFallbackAllowLiberties": ["Allow moves whose resulting friendly group has at least two liberties.", "着手後の自石塊がダメ2以上なら許可。"],
+        "botFallbackExcludeLarge": ["Exclude moves whose resulting friendly group has three or more stones.", "着手後の自石塊の石数が3以上なら除外。"],
+        "botFallbackAllowCapture": ["Allow moves if playing again at the resulting friendly group’s sole liberty would capture opposing stones.", "着手後の自石塊の唯一のダメに続けて自分が打てば相手の石を取れるなら許可。"],
+        "botFallbackExcludeOther": ["Exclude all other moves.", "ここまでにあてはまらなければ除外。"],
         "botFallbackRules": ["If any remaining candidate is not eye-filling, select the highest-scoring move among those candidates. Otherwise, select the highest-scoring move among all remaining candidates. Pass if no candidates remain.", "残った候補に「眼を埋める手」以外の手があれば、その中から最高点の手を選びます。なければ、残った候補全体から最高点の手を選びます。候補がなければパスします。"],
         "botResultsTitle": ["Bot match results and Elo ratings", "ボット間の戦績とEloレーティング"],
         "botResultsText": ["For each board size, Elo is estimated by maximum likelihood using the Bradley–Terry model. Players alternate black and white within each pairing. Games stopped at 12 × N² moves without two consecutive passes are classified as unfinished (excluded from calculations).", "盤サイズごとにBradley–Terryモデルの最尤推定でEloを求めます。同じ組み合わせで黒白を交互に担当します。連続2パスに至らず12×N²手で打ち切った場合は未終局です（集計から除外）。"],
+        "botBenchmarkTip": ["Tips: In your browser's developer console, run b = await benchmark() to run the benchmark. Use copy(b) to copy the results to the clipboard. You can paste the results directly after BENCHMARK_RESULTS = in the source code.", "Tips: ブラウザの開発者コンソールで b = await benchmark() を実行すると、ベンチマークを実施します。copy(b) で結果をクリップボードにコピーできます。この結果は、コード内の BENCHMARK_RESULTS = にそのまま貼り付けられます。"],
+        "botOptimizationTitle": ["Implementation optimizations", "実装上の最適化"],
+        "botOptimizationIntro": ["Levels 5–9 use the following optimizations. These are intended to speed up computation without changing which move is selected. However, floating-point rounding differences can sometimes result in a different move being selected.", "レベル5～9では、以下の最適化を使用しています。これらはいずれも、原理上は着手の選択結果を変えずに計算を高速化するための処理です。ただし、浮動小数点の丸め誤差によって、実際に選ばれる着手が異なる場合があります。"],
+        "botOptNeighborName": ["Neighbor cache", "隣接キャッシュ"],
+        "botOptNeighborText": ["The orthogonally adjacent intersections of every point are precomputed and reused for each board size.", "各交点の上下左右の隣接交点を、盤サイズごとに事前計算して再利用します。"],
+        "botOptGroupName": ["Group reuse", "石塊再利用"],
+        "botOptGroupText": ["Groups and liberties are analyzed once per position; for each candidate move, only the group information affected by the move is updated.", "石塊とダメを局面ごとに一度だけ解析し、各候補手では着手の影響を受ける石塊の情報だけを更新します。"],
+        "botOptDeltaName": ["Delta evaluation", "差分評価"],
+        "botOptDeltaText": ["Candidate positions are evaluated by adding and subtracting only the contributions of groups changed by the move, starting from the evaluation of the current position.", "局面全体の評価値を基準に、着手によって変化する石塊の寄与分だけを加減算して候補手の評価値を求めます。"],
+        "botOptMarksName": ["Liberty marks", "ダメ記録"],
+        "botOptMarksText": ["To detect duplicates when enumerating liberties, a Uint16Array indexed by board point is reused by recording distinct markers for each group or candidate move.", "ダメを列挙する際の重複確認には、交点番号をインデックスとするUint16Arrayを使い、石塊や候補手ごとに異なる番号を記録して再利用します。"],
+        "botOptLeafName": ["Leaf reuse", "末端再利用"],
+        "botOptLeafText": ["Position evaluations computed during preliminary move ranking are reused at search leaves.", "候補手の順位付けで計算した局面評価値を、探索末端でも再利用します。"],
+        "botOptBoundsName": ["Cross-candidate pruning", "候補間枝刈り"],
+        "botOptBoundsText": ["In Levels 6–9, scores found for other candidate moves are used to skip unnecessary searches. In the preliminary three-ply search of Levels 7–9, a search is stopped once its move cannot make the top three or six moves chosen for re-search. In Level 6’s three-ply search and Levels 7–9’s five-ply re-search, a search is stopped once its move cannot qualify for the final randomized selection. Both use upper score bounds provided by alpha–beta search.", "レベル6～9では、複数の候補手を探索する際、それまでに得られた評価値を利用して不要な探索を省略します。レベル7～9の最初の3手読みでは、再探索対象の上位3手または6手に入れないと確定した手の探索を打ち切ります。また、レベル6の3手読みとレベル7～9の5手読みでは、最終的な着手の抽選候補に残れないと確定した手の探索を打ち切ります。いずれもαβ探索による評価の上界を利用します。"],
+        "botOptimizationNoPreliminaryBounds": ["Three-ply cross-candidate pruning off", "3手読みの候補間枝刈りをオフ"],
+        "botOptimizationNoResearchBounds": ["Re-search cross-candidate pruning off", "再探索の候補間枝刈りをオフ"],
+        "botOptimizationStudy": ["Ablation study:", "除去実験（ablation study）："],
+        "botOptimizationMethod": ["For Level 9, each position was measured 11 times with Node.js 24.22.1, and the medians were averaged over 36 positions per board size.", "Node.js 24.22.1でレベル9の各局面を11回測定した中央値を、盤サイズごとに36局面分平均しました。"],
+        "botOptimizationTableTitle": ["Execution time (ms)", "実行時間 (ms)"],
+        "botOptimizationAllOn": ["All on", "すべてオン"],
+        "botOptimizationNoNeighbor": ["Neighbor cache off", "隣接キャッシュをオフ"],
+        "botOptimizationNoGroups": ["Group reuse off", "石塊再利用をオフ"],
+        "botOptimizationNoDelta": ["Delta evaluation off", "差分評価をオフ"],
+        "botOptimizationNoMarks": ["Liberty marks off", "ダメ記録をオフ"],
+        "botOptimizationNoLeaf": ["Leaf reuse off", "末端再利用をオフ"],
+        "botOptimizationAllOff": ["All off", "すべてオフ"],
         "botReferenceTitle": ["Reference", "参考"],
         "botReferenceText": ["The evaluation term “own average liberties − opponent average liberties” is based on the Average Liberty Player in Section 6 of", "評価基準「自分の平均ダメ−相手の平均ダメ」は、次の論文の第6節にある Average Liberty Player を参考にしました："],
         "botMatrixLabel": ["Row win rate (wins–losses–unfinished)", "行の勝率（勝−敗−未終局）"],
@@ -1112,7 +1383,7 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         "eyes": ["Remaining empty points", "残された空点"],
         "startQuestion": ["Where would you like to start?", "どこから対局しますか？"],
         "fromStart": ["From the start", "最初から"],
-        "fromBoard": ["From this board", "この盤面から"],
+        "fromBoard": ["From this position", "この盤面から"],
         "cancel": ["Cancel", "キャンセル"],
         "blocked": ["Every edge is blocked…", "ふちがふさがったので…"],
         "captured": ["The stones are captured", "取られました"],
@@ -1142,7 +1413,7 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         "whiteScore": ["({count} + 7.5 bonus)", "({count} + ハンデ7.5)"],
         "moveCount": ["{current}/{total}", "{current}手/{total}"],
       };
-      const BENCHMARK_RESULTS = {"5":{"adjacentGames":900,"otherGames":200,"matches":[{"a":1,"b":2,"games":900,"winsA":279,"winsB":621,"incomplete":0,"blackA":[139,311,0],"blackB":[310,140,0]},{"a":1,"b":3,"games":200,"winsA":30,"winsB":170,"incomplete":0,"blackA":[13,87,0],"blackB":[83,17,0]},{"a":1,"b":4,"games":200,"winsA":8,"winsB":192,"incomplete":0,"blackA":[4,96,0],"blackB":[96,4,0]},{"a":1,"b":5,"games":200,"winsA":3,"winsB":197,"incomplete":0,"blackA":[0,100,0],"blackB":[97,3,0]},{"a":1,"b":6,"games":200,"winsA":0,"winsB":200,"incomplete":0,"blackA":[0,100,0],"blackB":[100,0,0]},{"a":1,"b":7,"games":200,"winsA":0,"winsB":200,"incomplete":0,"blackA":[0,100,0],"blackB":[100,0,0]},{"a":2,"b":3,"games":900,"winsA":220,"winsB":680,"incomplete":0,"blackA":[108,342,0],"blackB":[338,112,0]},{"a":2,"b":4,"games":200,"winsA":27,"winsB":173,"incomplete":0,"blackA":[13,87,0],"blackB":[86,14,0]},{"a":2,"b":5,"games":200,"winsA":5,"winsB":195,"incomplete":0,"blackA":[3,97,0],"blackB":[98,2,0]},{"a":2,"b":6,"games":200,"winsA":0,"winsB":200,"incomplete":0,"blackA":[0,100,0],"blackB":[100,0,0]},{"a":2,"b":7,"games":200,"winsA":3,"winsB":197,"incomplete":0,"blackA":[3,97,0],"blackB":[100,0,0]},{"a":3,"b":4,"games":900,"winsA":275,"winsB":625,"incomplete":0,"blackA":[137,313,0],"blackB":[312,138,0]},{"a":3,"b":5,"games":200,"winsA":29,"winsB":171,"incomplete":0,"blackA":[12,88,0],"blackB":[83,17,0]},{"a":3,"b":6,"games":200,"winsA":6,"winsB":194,"incomplete":0,"blackA":[1,99,0],"blackB":[95,5,0]},{"a":3,"b":7,"games":200,"winsA":3,"winsB":197,"incomplete":0,"blackA":[0,100,0],"blackB":[97,3,0]},{"a":4,"b":5,"games":900,"winsA":294,"winsB":604,"incomplete":2,"blackA":[130,318,2],"blackB":[286,164,0]},{"a":4,"b":6,"games":200,"winsA":12,"winsB":188,"incomplete":0,"blackA":[4,96,0],"blackB":[92,8,0]},{"a":4,"b":7,"games":200,"winsA":13,"winsB":187,"incomplete":0,"blackA":[5,95,0],"blackB":[92,8,0]},{"a":5,"b":6,"games":900,"winsA":216,"winsB":641,"incomplete":43,"blackA":[60,380,10],"blackB":[261,156,33]},{"a":5,"b":7,"games":200,"winsA":19,"winsB":156,"incomplete":25,"blackA":[6,89,5],"blackB":[67,13,20]},{"a":6,"b":7,"games":900,"winsA":180,"winsB":684,"incomplete":36,"blackA":[64,369,17],"blackB":[315,116,19]}],"diagonal":[[107,93,0],[111,89,0],[101,99,0],[94,106,0],[54,106,40],[111,88,1],[109,86,5]],"elo":[0,140,341,497,643,843,1061]},"7":{"adjacentGames":400,"otherGames":100,"matches":[{"a":1,"b":2,"games":400,"winsA":127,"winsB":273,"incomplete":0,"blackA":[58,142,0],"blackB":[131,69,0]},{"a":1,"b":3,"games":100,"winsA":10,"winsB":90,"incomplete":0,"blackA":[3,47,0],"blackB":[43,7,0]},{"a":1,"b":4,"games":100,"winsA":4,"winsB":96,"incomplete":0,"blackA":[0,50,0],"blackB":[46,4,0]},{"a":1,"b":5,"games":100,"winsA":1,"winsB":99,"incomplete":0,"blackA":[0,50,0],"blackB":[49,1,0]},{"a":1,"b":6,"games":100,"winsA":1,"winsB":99,"incomplete":0,"blackA":[0,50,0],"blackB":[49,1,0]},{"a":1,"b":7,"games":100,"winsA":0,"winsB":100,"incomplete":0,"blackA":[0,50,0],"blackB":[50,0,0]},{"a":2,"b":3,"games":400,"winsA":97,"winsB":303,"incomplete":0,"blackA":[35,165,0],"blackB":[138,62,0]},{"a":2,"b":4,"games":100,"winsA":9,"winsB":91,"incomplete":0,"blackA":[6,44,0],"blackB":[47,3,0]},{"a":2,"b":5,"games":100,"winsA":2,"winsB":98,"incomplete":0,"blackA":[1,49,0],"blackB":[49,1,0]},{"a":2,"b":6,"games":100,"winsA":0,"winsB":100,"incomplete":0,"blackA":[0,50,0],"blackB":[50,0,0]},{"a":2,"b":7,"games":100,"winsA":0,"winsB":100,"incomplete":0,"blackA":[0,50,0],"blackB":[50,0,0]},{"a":3,"b":4,"games":400,"winsA":111,"winsB":289,"incomplete":0,"blackA":[37,163,0],"blackB":[126,74,0]},{"a":3,"b":5,"games":100,"winsA":11,"winsB":89,"incomplete":0,"blackA":[1,49,0],"blackB":[40,10,0]},{"a":3,"b":6,"games":100,"winsA":0,"winsB":100,"incomplete":0,"blackA":[0,50,0],"blackB":[50,0,0]},{"a":3,"b":7,"games":100,"winsA":0,"winsB":100,"incomplete":0,"blackA":[0,50,0],"blackB":[50,0,0]},{"a":4,"b":5,"games":400,"winsA":96,"winsB":304,"incomplete":0,"blackA":[24,176,0],"blackB":[128,72,0]},{"a":4,"b":6,"games":100,"winsA":6,"winsB":94,"incomplete":0,"blackA":[1,49,0],"blackB":[45,5,0]},{"a":4,"b":7,"games":100,"winsA":2,"winsB":98,"incomplete":0,"blackA":[0,50,0],"blackB":[48,2,0]},{"a":5,"b":6,"games":400,"winsA":109,"winsB":280,"incomplete":11,"blackA":[13,178,9],"blackB":[102,96,2]},{"a":5,"b":7,"games":100,"winsA":11,"winsB":87,"incomplete":2,"blackA":[0,49,1],"blackB":[38,11,1]},{"a":6,"b":7,"games":400,"winsA":101,"winsB":298,"incomplete":1,"blackA":[48,152,0],"blackB":[146,53,1]}],"diagonal":[[52,48,0],[45,55,0],[44,56,0],[41,59,0],[24,74,2],[63,36,1],[54,44,2]],"elo":[0,138,348,527,749,932,1125]},"9":{"adjacentGames":200,"otherGames":50,"matches":[{"a":1,"b":2,"games":200,"winsA":62,"winsB":138,"incomplete":0,"blackA":[29,71,0],"blackB":[67,33,0]},{"a":1,"b":3,"games":50,"winsA":4,"winsB":46,"incomplete":0,"blackA":[2,23,0],"blackB":[23,2,0]},{"a":1,"b":4,"games":50,"winsA":1,"winsB":49,"incomplete":0,"blackA":[0,25,0],"blackB":[24,1,0]},{"a":1,"b":5,"games":50,"winsA":1,"winsB":49,"incomplete":0,"blackA":[0,25,0],"blackB":[24,1,0]},{"a":1,"b":6,"games":50,"winsA":0,"winsB":50,"incomplete":0,"blackA":[0,25,0],"blackB":[25,0,0]},{"a":1,"b":7,"games":50,"winsA":0,"winsB":50,"incomplete":0,"blackA":[0,25,0],"blackB":[25,0,0]},{"a":2,"b":3,"games":200,"winsA":45,"winsB":155,"incomplete":0,"blackA":[23,77,0],"blackB":[78,22,0]},{"a":2,"b":4,"games":50,"winsA":1,"winsB":49,"incomplete":0,"blackA":[0,25,0],"blackB":[24,1,0]},{"a":2,"b":5,"games":50,"winsA":0,"winsB":50,"incomplete":0,"blackA":[0,25,0],"blackB":[25,0,0]},{"a":2,"b":6,"games":50,"winsA":0,"winsB":50,"incomplete":0,"blackA":[0,25,0],"blackB":[25,0,0]},{"a":2,"b":7,"games":50,"winsA":0,"winsB":50,"incomplete":0,"blackA":[0,25,0],"blackB":[25,0,0]},{"a":3,"b":4,"games":200,"winsA":46,"winsB":154,"incomplete":0,"blackA":[14,86,0],"blackB":[68,32,0]},{"a":3,"b":5,"games":50,"winsA":6,"winsB":44,"incomplete":0,"blackA":[2,23,0],"blackB":[21,4,0]},{"a":3,"b":6,"games":50,"winsA":0,"winsB":50,"incomplete":0,"blackA":[0,25,0],"blackB":[25,0,0]},{"a":3,"b":7,"games":50,"winsA":0,"winsB":50,"incomplete":0,"blackA":[0,25,0],"blackB":[25,0,0]},{"a":4,"b":5,"games":200,"winsA":35,"winsB":165,"incomplete":0,"blackA":[9,91,0],"blackB":[74,26,0]},{"a":4,"b":6,"games":50,"winsA":0,"winsB":50,"incomplete":0,"blackA":[0,25,0],"blackB":[25,0,0]},{"a":4,"b":7,"games":50,"winsA":1,"winsB":49,"incomplete":0,"blackA":[0,25,0],"blackB":[24,1,0]},{"a":5,"b":6,"games":200,"winsA":25,"winsB":166,"incomplete":9,"blackA":[5,91,4],"blackB":[75,20,5]},{"a":5,"b":7,"games":50,"winsA":2,"winsB":48,"incomplete":0,"blackA":[1,24,0],"blackB":[24,1,0]},{"a":6,"b":7,"games":200,"winsA":29,"winsB":166,"incomplete":5,"blackA":[18,80,2],"blackB":[86,11,3]}],"diagonal":[[25,25,0],[24,26,0],[21,29,0],[17,33,0],[18,31,1],[25,25,0],[18,31,1]],"elo":[0,143,381,595,857,1193,1488]}};
+      const BENCHMARK_RESULTS = {"5":{"adjacentGames":900,"otherGames":200,"matches":[{"a":1,"b":2,"games":900,"winsA":365,"winsB":535,"incomplete":0,"blackA":[189,261,0],"blackB":[274,176,0]},{"a":1,"b":3,"games":200,"winsA":48,"winsB":152,"incomplete":0,"blackA":[27,73,0],"blackB":[79,21,0]},{"a":1,"b":4,"games":200,"winsA":26,"winsB":174,"incomplete":0,"blackA":[9,91,0],"blackB":[83,17,0]},{"a":1,"b":5,"games":200,"winsA":7,"winsB":193,"incomplete":0,"blackA":[3,97,0],"blackB":[96,4,0]},{"a":1,"b":6,"games":200,"winsA":3,"winsB":197,"incomplete":0,"blackA":[1,99,0],"blackB":[98,2,0]},{"a":1,"b":7,"games":200,"winsA":0,"winsB":200,"incomplete":0,"blackA":[0,100,0],"blackB":[100,0,0]},{"a":1,"b":8,"games":200,"winsA":0,"winsB":200,"incomplete":0,"blackA":[0,100,0],"blackB":[100,0,0]},{"a":1,"b":9,"games":200,"winsA":0,"winsB":200,"incomplete":0,"blackA":[0,100,0],"blackB":[100,0,0]},{"a":2,"b":3,"games":900,"winsA":275,"winsB":625,"incomplete":0,"blackA":[137,313,0],"blackB":[312,138,0]},{"a":2,"b":4,"games":200,"winsA":39,"winsB":161,"incomplete":0,"blackA":[21,79,0],"blackB":[82,18,0]},{"a":2,"b":5,"games":200,"winsA":8,"winsB":192,"incomplete":0,"blackA":[2,98,0],"blackB":[94,6,0]},{"a":2,"b":6,"games":200,"winsA":1,"winsB":199,"incomplete":0,"blackA":[1,99,0],"blackB":[100,0,0]},{"a":2,"b":7,"games":200,"winsA":1,"winsB":199,"incomplete":0,"blackA":[0,100,0],"blackB":[99,1,0]},{"a":2,"b":8,"games":200,"winsA":0,"winsB":200,"incomplete":0,"blackA":[0,100,0],"blackB":[100,0,0]},{"a":2,"b":9,"games":200,"winsA":2,"winsB":198,"incomplete":0,"blackA":[2,98,0],"blackB":[100,0,0]},{"a":3,"b":4,"games":900,"winsA":285,"winsB":615,"incomplete":0,"blackA":[135,315,0],"blackB":[300,150,0]},{"a":3,"b":5,"games":200,"winsA":25,"winsB":175,"incomplete":0,"blackA":[9,91,0],"blackB":[84,16,0]},{"a":3,"b":6,"games":200,"winsA":8,"winsB":192,"incomplete":0,"blackA":[3,97,0],"blackB":[95,5,0]},{"a":3,"b":7,"games":200,"winsA":1,"winsB":199,"incomplete":0,"blackA":[0,100,0],"blackB":[99,1,0]},{"a":3,"b":8,"games":200,"winsA":1,"winsB":199,"incomplete":0,"blackA":[0,100,0],"blackB":[99,1,0]},{"a":3,"b":9,"games":200,"winsA":1,"winsB":199,"incomplete":0,"blackA":[1,99,0],"blackB":[100,0,0]},{"a":4,"b":5,"games":900,"winsA":242,"winsB":658,"incomplete":0,"blackA":[90,360,0],"blackB":[298,152,0]},{"a":4,"b":6,"games":200,"winsA":22,"winsB":178,"incomplete":0,"blackA":[12,88,0],"blackB":[90,10,0]},{"a":4,"b":7,"games":200,"winsA":6,"winsB":194,"incomplete":0,"blackA":[3,97,0],"blackB":[97,3,0]},{"a":4,"b":8,"games":200,"winsA":3,"winsB":197,"incomplete":0,"blackA":[2,98,0],"blackB":[99,1,0]},{"a":4,"b":9,"games":200,"winsA":4,"winsB":196,"incomplete":0,"blackA":[0,100,0],"blackB":[96,4,0]},{"a":5,"b":6,"games":900,"winsA":247,"winsB":653,"incomplete":0,"blackA":[90,360,0],"blackB":[293,157,0]},{"a":5,"b":7,"games":200,"winsA":25,"winsB":175,"incomplete":0,"blackA":[12,88,0],"blackB":[87,13,0]},{"a":5,"b":8,"games":200,"winsA":22,"winsB":178,"incomplete":0,"blackA":[7,93,0],"blackB":[85,15,0]},{"a":5,"b":9,"games":200,"winsA":27,"winsB":173,"incomplete":0,"blackA":[11,89,0],"blackB":[84,16,0]},{"a":6,"b":7,"games":900,"winsA":269,"winsB":631,"incomplete":0,"blackA":[120,330,0],"blackB":[301,149,0]},{"a":6,"b":8,"games":200,"winsA":51,"winsB":149,"incomplete":0,"blackA":[22,78,0],"blackB":[71,29,0]},{"a":6,"b":9,"games":200,"winsA":46,"winsB":154,"incomplete":0,"blackA":[15,85,0],"blackB":[69,31,0]},{"a":7,"b":8,"games":900,"winsA":377,"winsB":523,"incomplete":0,"blackA":[171,279,0],"blackB":[244,206,0]},{"a":7,"b":9,"games":200,"winsA":62,"winsB":138,"incomplete":0,"blackA":[29,71,0],"blackB":[67,33,0]},{"a":8,"b":9,"games":900,"winsA":321,"winsB":579,"incomplete":0,"blackA":[217,233,0],"blackB":[346,104,0]}],"diagonal":[[100,100,0],[99,101,0],[92,108,0],[98,102,0],[89,111,0],[106,94,0],[90,110,0],[126,74,0],[147,53,0]],"elo":[0,66,209,352,552,731,874,920,1005]},"7":{"adjacentGames":400,"otherGames":100,"matches":[{"a":1,"b":2,"games":400,"winsA":123,"winsB":277,"incomplete":0,"blackA":[50,150,0],"blackB":[127,73,0]},{"a":1,"b":3,"games":100,"winsA":12,"winsB":88,"incomplete":0,"blackA":[3,47,0],"blackB":[41,9,0]},{"a":1,"b":4,"games":100,"winsA":4,"winsB":96,"incomplete":0,"blackA":[1,49,0],"blackB":[47,3,0]},{"a":1,"b":5,"games":100,"winsA":3,"winsB":97,"incomplete":0,"blackA":[0,50,0],"blackB":[47,3,0]},{"a":1,"b":6,"games":100,"winsA":1,"winsB":99,"incomplete":0,"blackA":[0,50,0],"blackB":[49,1,0]},{"a":1,"b":7,"games":100,"winsA":1,"winsB":99,"incomplete":0,"blackA":[0,50,0],"blackB":[49,1,0]},{"a":1,"b":8,"games":100,"winsA":2,"winsB":98,"incomplete":0,"blackA":[0,50,0],"blackB":[48,2,0]},{"a":1,"b":9,"games":100,"winsA":0,"winsB":100,"incomplete":0,"blackA":[0,50,0],"blackB":[50,0,0]},{"a":2,"b":3,"games":400,"winsA":109,"winsB":291,"incomplete":0,"blackA":[39,161,0],"blackB":[130,70,0]},{"a":2,"b":4,"games":100,"winsA":11,"winsB":89,"incomplete":0,"blackA":[4,46,0],"blackB":[43,7,0]},{"a":2,"b":5,"games":100,"winsA":6,"winsB":94,"incomplete":0,"blackA":[0,50,0],"blackB":[44,6,0]},{"a":2,"b":6,"games":100,"winsA":0,"winsB":100,"incomplete":0,"blackA":[0,50,0],"blackB":[50,0,0]},{"a":2,"b":7,"games":100,"winsA":0,"winsB":100,"incomplete":0,"blackA":[0,50,0],"blackB":[50,0,0]},{"a":2,"b":8,"games":100,"winsA":1,"winsB":99,"incomplete":0,"blackA":[0,50,0],"blackB":[49,1,0]},{"a":2,"b":9,"games":100,"winsA":0,"winsB":100,"incomplete":0,"blackA":[0,50,0],"blackB":[50,0,0]},{"a":3,"b":4,"games":400,"winsA":116,"winsB":284,"incomplete":0,"blackA":[37,163,0],"blackB":[121,79,0]},{"a":3,"b":5,"games":100,"winsA":12,"winsB":88,"incomplete":0,"blackA":[2,48,0],"blackB":[40,10,0]},{"a":3,"b":6,"games":100,"winsA":5,"winsB":95,"incomplete":0,"blackA":[0,50,0],"blackB":[45,5,0]},{"a":3,"b":7,"games":100,"winsA":1,"winsB":99,"incomplete":0,"blackA":[0,50,0],"blackB":[49,1,0]},{"a":3,"b":8,"games":100,"winsA":0,"winsB":100,"incomplete":0,"blackA":[0,50,0],"blackB":[50,0,0]},{"a":3,"b":9,"games":100,"winsA":0,"winsB":100,"incomplete":0,"blackA":[0,50,0],"blackB":[50,0,0]},{"a":4,"b":5,"games":400,"winsA":127,"winsB":273,"incomplete":0,"blackA":[29,171,0],"blackB":[102,98,0]},{"a":4,"b":6,"games":100,"winsA":5,"winsB":95,"incomplete":0,"blackA":[0,50,0],"blackB":[45,5,0]},{"a":4,"b":7,"games":100,"winsA":3,"winsB":97,"incomplete":0,"blackA":[0,50,0],"blackB":[47,3,0]},{"a":4,"b":8,"games":100,"winsA":1,"winsB":99,"incomplete":0,"blackA":[0,50,0],"blackB":[49,1,0]},{"a":4,"b":9,"games":100,"winsA":1,"winsB":99,"incomplete":0,"blackA":[0,50,0],"blackB":[49,1,0]},{"a":5,"b":6,"games":400,"winsA":94,"winsB":306,"incomplete":0,"blackA":[17,183,0],"blackB":[123,77,0]},{"a":5,"b":7,"games":100,"winsA":13,"winsB":87,"incomplete":0,"blackA":[3,47,0],"blackB":[40,10,0]},{"a":5,"b":8,"games":100,"winsA":11,"winsB":89,"incomplete":0,"blackA":[1,49,0],"blackB":[40,10,0]},{"a":5,"b":9,"games":100,"winsA":5,"winsB":95,"incomplete":0,"blackA":[1,49,0],"blackB":[46,4,0]},{"a":6,"b":7,"games":400,"winsA":127,"winsB":273,"incomplete":0,"blackA":[41,159,0],"blackB":[114,86,0]},{"a":6,"b":8,"games":100,"winsA":14,"winsB":86,"incomplete":0,"blackA":[3,47,0],"blackB":[39,11,0]},{"a":6,"b":9,"games":100,"winsA":9,"winsB":91,"incomplete":0,"blackA":[2,48,0],"blackB":[43,7,0]},{"a":7,"b":8,"games":400,"winsA":124,"winsB":276,"incomplete":0,"blackA":[43,157,0],"blackB":[119,81,0]},{"a":7,"b":9,"games":100,"winsA":15,"winsB":85,"incomplete":0,"blackA":[4,46,0],"blackB":[39,11,0]},{"a":8,"b":9,"games":400,"winsA":117,"winsB":283,"incomplete":0,"blackA":[38,162,0],"blackB":[121,79,0]}],"diagonal":[[37,63,0],[44,56,0],[35,65,0],[31,69,0],[29,71,0],[39,61,0],[43,57,0],[35,65,0],[50,50,0]],"elo":[0,142,319,484,640,852,984,1118,1269]},"9":{"adjacentGames":200,"otherGames":50,"matches":[{"a":1,"b":2,"games":200,"winsA":51,"winsB":149,"incomplete":0,"blackA":[22,78,0],"blackB":[71,29,0]},{"a":1,"b":3,"games":50,"winsA":2,"winsB":48,"incomplete":0,"blackA":[1,24,0],"blackB":[24,1,0]},{"a":1,"b":4,"games":50,"winsA":0,"winsB":50,"incomplete":0,"blackA":[0,25,0],"blackB":[25,0,0]},{"a":1,"b":5,"games":50,"winsA":0,"winsB":50,"incomplete":0,"blackA":[0,25,0],"blackB":[25,0,0]},{"a":1,"b":6,"games":50,"winsA":0,"winsB":50,"incomplete":0,"blackA":[0,25,0],"blackB":[25,0,0]},{"a":1,"b":7,"games":50,"winsA":1,"winsB":49,"incomplete":0,"blackA":[0,25,0],"blackB":[24,1,0]},{"a":1,"b":8,"games":50,"winsA":0,"winsB":50,"incomplete":0,"blackA":[0,25,0],"blackB":[25,0,0]},{"a":1,"b":9,"games":50,"winsA":0,"winsB":50,"incomplete":0,"blackA":[0,25,0],"blackB":[25,0,0]},{"a":2,"b":3,"games":200,"winsA":37,"winsB":163,"incomplete":0,"blackA":[13,87,0],"blackB":[76,24,0]},{"a":2,"b":4,"games":50,"winsA":1,"winsB":49,"incomplete":0,"blackA":[0,25,0],"blackB":[24,1,0]},{"a":2,"b":5,"games":50,"winsA":0,"winsB":50,"incomplete":0,"blackA":[0,25,0],"blackB":[25,0,0]},{"a":2,"b":6,"games":50,"winsA":0,"winsB":50,"incomplete":0,"blackA":[0,25,0],"blackB":[25,0,0]},{"a":2,"b":7,"games":50,"winsA":0,"winsB":50,"incomplete":0,"blackA":[0,25,0],"blackB":[25,0,0]},{"a":2,"b":8,"games":50,"winsA":0,"winsB":50,"incomplete":0,"blackA":[0,25,0],"blackB":[25,0,0]},{"a":2,"b":9,"games":50,"winsA":0,"winsB":50,"incomplete":0,"blackA":[0,25,0],"blackB":[25,0,0]},{"a":3,"b":4,"games":200,"winsA":58,"winsB":142,"incomplete":0,"blackA":[16,84,0],"blackB":[58,42,0]},{"a":3,"b":5,"games":50,"winsA":2,"winsB":48,"incomplete":0,"blackA":[0,25,0],"blackB":[23,2,0]},{"a":3,"b":6,"games":50,"winsA":0,"winsB":50,"incomplete":0,"blackA":[0,25,0],"blackB":[25,0,0]},{"a":3,"b":7,"games":50,"winsA":0,"winsB":50,"incomplete":0,"blackA":[0,25,0],"blackB":[25,0,0]},{"a":3,"b":8,"games":50,"winsA":0,"winsB":50,"incomplete":0,"blackA":[0,25,0],"blackB":[25,0,0]},{"a":3,"b":9,"games":50,"winsA":0,"winsB":50,"incomplete":0,"blackA":[0,25,0],"blackB":[25,0,0]},{"a":4,"b":5,"games":200,"winsA":39,"winsB":161,"incomplete":0,"blackA":[15,85,0],"blackB":[76,24,0]},{"a":4,"b":6,"games":50,"winsA":3,"winsB":47,"incomplete":0,"blackA":[1,24,0],"blackB":[23,2,0]},{"a":4,"b":7,"games":50,"winsA":1,"winsB":49,"incomplete":0,"blackA":[0,25,0],"blackB":[24,1,0]},{"a":4,"b":8,"games":50,"winsA":0,"winsB":50,"incomplete":0,"blackA":[0,25,0],"blackB":[25,0,0]},{"a":4,"b":9,"games":50,"winsA":0,"winsB":50,"incomplete":0,"blackA":[0,25,0],"blackB":[25,0,0]},{"a":5,"b":6,"games":200,"winsA":32,"winsB":168,"incomplete":0,"blackA":[6,94,0],"blackB":[74,26,0]},{"a":5,"b":7,"games":50,"winsA":5,"winsB":45,"incomplete":0,"blackA":[1,24,0],"blackB":[21,4,0]},{"a":5,"b":8,"games":50,"winsA":1,"winsB":49,"incomplete":0,"blackA":[0,25,0],"blackB":[24,1,0]},{"a":5,"b":9,"games":50,"winsA":1,"winsB":49,"incomplete":0,"blackA":[0,25,0],"blackB":[24,1,0]},{"a":6,"b":7,"games":200,"winsA":44,"winsB":156,"incomplete":0,"blackA":[12,88,0],"blackB":[68,32,0]},{"a":6,"b":8,"games":50,"winsA":4,"winsB":46,"incomplete":0,"blackA":[2,23,0],"blackB":[23,2,0]},{"a":6,"b":9,"games":50,"winsA":6,"winsB":44,"incomplete":0,"blackA":[1,24,0],"blackB":[20,5,0]},{"a":7,"b":8,"games":200,"winsA":60,"winsB":140,"incomplete":0,"blackA":[20,80,0],"blackB":[60,40,0]},{"a":7,"b":9,"games":50,"winsA":5,"winsB":45,"incomplete":0,"blackA":[1,24,0],"blackB":[21,4,0]},{"a":8,"b":9,"games":200,"winsA":45,"winsB":155,"incomplete":0,"blackA":[18,82,0],"blackB":[73,27,0]}],"diagonal":[[22,28,0],[28,22,0],[21,29,0],[21,29,0],[13,37,0],[20,30,0],[23,27,0],[18,32,0],[27,23,0]],"elo":[0,193,478,661,921,1195,1394,1540,1739]}};
       function renderBenchmarkResults() {
         const size = document.querySelector("#results-size").value;
         const record = BENCHMARK_RESULTS[size];
@@ -1164,7 +1435,8 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         table.append(caption);
         const head = document.createElement("thead");
         const headRow = document.createElement("tr");
-        for (const label of [t("botLevelLabel"), ...Array.from({length: 7}, (_, i) => `L${i + 1}`), t("botRatingLabel"), t("botRatingDiffLabel")]) {
+        const levelCount = record.elo.length;
+        for (const label of [t("botLevelLabel"), ...Array.from({length: levelCount}, (_, i) => `L${i + 1}`), t("botRatingLabel"), t("botRatingDiffLabel")]) {
           const cell = document.createElement("th");
           cell.scope = "col";
           cell.textContent = label;
@@ -1173,19 +1445,19 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         head.append(headRow);
         table.append(head);
         const body = document.createElement("tbody");
-        for (let i = 1; i <= 7; i++) {
+        for (let i = 1; i <= levelCount; i++) {
           const row = document.createElement("tr");
           const heading = document.createElement("th");
           heading.scope = "row";
           heading.textContent = `L${i}`;
           row.append(heading);
-          for (let j = 1; j <= 7; j++) {
+          for (let j = 1; j <= levelCount; j++) {
             const cell = document.createElement("td");
             cell.classList.add("bot-match-cell");
             cell.addEventListener("click", () => copyBotMatch(cell, Number(size), i, j));
             const match = i === j ? null : record.matches.find(({a, b}) => a === Math.min(i, j) && b === Math.max(i, j));
             const counts = i === j ? (blackOnly ? record.diagonal[i - 1] : null) :
-              blackOnly ? match[i < j ? "blackA" : "blackB"] :
+              !match ? null : blackOnly ? match[i < j ? "blackA" : "blackB"] :
               (i < j ? [match.winsA, match.winsB, match.incomplete] : [match.winsB, match.winsA, match.incomplete]);
             if (!counts) cell.textContent = "—";
             else {
@@ -1208,9 +1480,12 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
             row.append(cell);
           }
           const rating = document.createElement("td");
-          rating.textContent = String(record.elo[i - 1]);
+          const elo = record.elo[i - 1];
+          rating.textContent = elo === undefined ? "—" : String(elo);
           const ratingDiff = document.createElement("td");
-          const difference = i === 1 ? null : record.elo[i - 1] - record.elo[i - 2];
+          const previousElo = record.elo[i - 2];
+          const difference = elo === undefined || previousElo === undefined
+            ? null : elo - previousElo;
           ratingDiff.textContent = difference === null ? "—" : difference > 0 ? `+${difference}` : String(difference);
           if (difference !== null) {
             const intensity = Math.max(0, Math.min((difference - 138) / (336 - 138), 1));
@@ -1248,11 +1523,11 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
           bars.className = "elo-bars";
           const levels = document.createElement("div");
           levels.className = "elo-levels";
-          elo.forEach((rating, i) => {
+          Array.from({ length: levelCount }, (_, i) => elo[i]).forEach((rating, i) => {
             const bar = document.createElement("div");
             bar.className = "elo-bar";
-            bar.style.height = `${100 * rating / eloScale}%`;
-            bar.title = `L${i + 1}: ${rating} Elo`;
+            bar.style.height = `${100 * (rating ?? 0) / eloScale}%`;
+            bar.title = `L${i + 1}: ${rating ?? "—"} Elo`;
             bars.append(bar);
             const level = document.createElement("span");
             level.textContent = `L${i + 1}`;
@@ -1268,7 +1543,7 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
       let botMatchBusy = false;
       function playBotMatchTurn(game) {
         const saved = { size: N, cells, turn, koPosition, humanColor,
-          botStrength, history, passes, autoSeen };
+          botStrength, history, initialTurn, passes, autoSeen };
         try {
           setBoardSize(game.size);
           cells = game.position.cells;
@@ -1276,16 +1551,17 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
           turn = game.moves.length % 2 ? 2 : 1;
           humanColor = 3 - turn;
           botStrength = String(turn === 1 ? game.black : game.white);
-          history = { length: game.moves.length };
+          initialTurn = 1;
+          history = { 0: game.start, length: game.moves.length };
           passes = game.position.passes;
           autoSeen = game.seen;
           const finishingStage = isFinishingStage(turn);
           if (!game.fallback && finishingStage) game.fallback = true;
-          let move = chooseBotMove(game.fallback, true, !finishingStage);
+          let move = chooseBotMove(game.fallback, true, !game.fallback && !finishingStage);
           if (!game.fallback && (move < 0 && passes === 1 ||
               move >= 0 && game.seen.has(tryMove(move, turn).next.join("")))) {
             game.fallback = true;
-            move = chooseBotMove(true, true, !finishingStage);
+            move = chooseBotMove(true, true, false);
           }
           const code = (turn === 1 ? "B" : "W") +
             (move < 0 ? "tt" : toCoord(move, game.size));
@@ -1297,12 +1573,13 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         } finally {
           setBoardSize(saved.size);
           ({ cells, turn, koPosition, humanColor, botStrength, history,
-            passes, autoSeen } = saved);
+            initialTurn, passes, autoSeen } = saved);
         }
       }
       async function generateBotMatchSgf(size, black, white) {
-        const game = { size, black, white, position: emptyRecord(size),
-          moves: [], seen: new Set([Array(size * size).fill(0).join("")]), fallback: false };
+        const start = emptyRecord(size);
+        const game = { size, black, white, position: start, start,
+          moves: [], seen: new Set([start.cells.join("")]), fallback: false };
         while (!game.position.finished && game.moves.length < 12 * size * size) {
           playBotMatchTurn(game);
           await new Promise((resolve) => setTimeout(resolve, 0));
@@ -1313,6 +1590,138 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         return makeSgf({ size, first: 1, setup: [], moves: game.moves,
           players: [black, white],
           result: game.position.finished ? `${margin > 0 ? "B" : "W"}+${Math.abs(margin)}` : null });
+      }
+      function estimateBenchmarkElo(matches) {
+        const wins = Array.from({length: 9}, () => []);
+        const losses = Array.from({length: 9}, () => []);
+        for (const {a, b, winsA, winsB} of matches) {
+          if (winsA) { wins[a - 1].push(b - 1); losses[b - 1].push(a - 1); }
+          if (winsB) { wins[b - 1].push(a - 1); losses[a - 1].push(b - 1); }
+        }
+        function reachesAll(edges) {
+          const seen = new Set([0]), stack = [0];
+          while (stack.length) {
+            for (const next of edges[stack.pop()]) {
+              if (!seen.has(next)) { seen.add(next); stack.push(next); }
+            }
+          }
+          return seen.size === 9;
+        }
+        if (!reachesAll(wins) || !reachesAll(losses)) return [];
+        const ratings = Array(9).fill(0);
+        for (let iteration = 0; iteration < 80; iteration++) {
+          const gradient = Array(8).fill(0);
+          const hessian = Array.from({length: 8}, () => Array(8).fill(0));
+          for (const {a, b, winsA, winsB} of matches) {
+            const games = winsA + winsB;
+            if (!games) continue;
+            const odds = Math.exp(ratings[b - 1] - ratings[a - 1]);
+            const probability = 1 / (1 + odds);
+            const error = winsA - games * probability;
+            const curvature = games * probability * (1 - probability);
+            if (a > 1) {
+              gradient[a - 2] += error;
+              hessian[a - 2][a - 2] += curvature;
+            }
+            if (b > 1) {
+              gradient[b - 2] -= error;
+              hessian[b - 2][b - 2] += curvature;
+            }
+            if (a > 1 && b > 1) {
+              hessian[a - 2][b - 2] -= curvature;
+              hessian[b - 2][a - 2] -= curvature;
+            }
+          }
+          if (Math.max(...gradient.map(Math.abs)) < 1e-8)
+            return ratings.map((value) => Math.round(value * 400 / Math.LN10));
+          for (let col = 0; col < 8; col++) {
+            let pivot = col;
+            for (let row = col + 1; row < 8; row++) {
+              if (Math.abs(hessian[row][col]) > Math.abs(hessian[pivot][col])) pivot = row;
+            }
+            if (Math.abs(hessian[pivot][col]) < 1e-12)
+              throw Error("Cannot estimate Elo from these results");
+            [hessian[col], hessian[pivot]] = [hessian[pivot], hessian[col]];
+            [gradient[col], gradient[pivot]] = [gradient[pivot], gradient[col]];
+            for (let row = col + 1; row < 8; row++) {
+              const factor = hessian[row][col] / hessian[col][col];
+              for (let k = col + 1; k < 8; k++) hessian[row][k] -= factor * hessian[col][k];
+              gradient[row] -= factor * gradient[col];
+            }
+          }
+          for (let row = 7; row >= 0; row--) {
+            for (let k = row + 1; k < 8; k++) gradient[row] -= hessian[row][k] * gradient[k];
+            gradient[row] /= hessian[row][row];
+            ratings[row + 1] += Math.max(-2, Math.min(2, gradient[row]));
+          }
+        }
+        throw Error("Elo estimation did not converge");
+      }
+      async function benchmark(options = {}) {
+        const defaults = {5: [900, 200], 7: [400, 100], 9: [200, 50]};
+        const {log = true, json = true, ...sizes} = options;
+        if (typeof log !== "boolean" || typeof json !== "boolean" ||
+            Object.keys(sizes).some((size) => !Object.hasOwn(defaults, size)))
+          throw Error("Invalid benchmark options");
+        const selected = Object.keys(sizes).length ? sizes : defaults;
+        for (const [size, counts] of Object.entries(selected)) {
+          if (!Array.isArray(counts) || counts.length !== 2 ||
+              counts.some((count) => !Number.isSafeInteger(count) || count < 2 || count % 2))
+            throw Error(`Invalid game counts for ${size}x${size}`);
+        }
+        const total = Object.values(selected).reduce((sum, [adjacent, other]) =>
+          sum + 8 * adjacent + 37 * other, 0);
+        const results = {...BENCHMARK_RESULTS};
+        let done = 0, lastUpdate = performance.now(), lastLog = lastUpdate;
+        if (log) console.log(`Benchmark: 0/${total} games`);
+        for (const [sizeText, [adjacentGames, otherGames]] of Object.entries(selected)) {
+          const size = Number(sizeText);
+          const matches = [], diagonal = [];
+          for (let a = 1; a <= 9; a++) {
+            for (let b = a; b <= 9; b++) {
+              const count = a === b ? otherGames : b === a + 1 ? adjacentGames : otherGames;
+              const blackA = [0, 0, 0], blackB = [0, 0, 0];
+              for (let i = 0; i < count; i++) {
+                const black = i % 2 ? b : a, white = i % 2 ? a : b;
+                const start = emptyRecord(size);
+                const game = {size, black, white, position: start, start,
+                  moves: [], seen: new Set([start.cells.join("")]), fallback: false};
+                while (!game.position.finished && game.moves.length < 12 * size * size) {
+                  playBotMatchTurn(game);
+                  const now = performance.now();
+                  if (log && now - lastLog >= 5000) {
+                    console.log(`Benchmark ${size}x${size} L${a}-L${b}: ${done}/${total} games`);
+                    lastLog = now;
+                  }
+                  if (now - lastUpdate >= 100) {
+                    await new Promise((resolve) => setTimeout(resolve, 0));
+                    lastUpdate = performance.now();
+                  }
+                }
+                const counts = i % 2 ? blackB : blackA;
+                if (!game.position.finished) counts[2]++;
+                else {
+                  const blackStones = game.position.cells.filter((stone) => stone === 1).length;
+                  const whiteStones = game.position.cells.filter((stone) => stone === 2).length;
+                  counts[blackStones > whiteStones + 7.5 ? 0 : 1]++;
+                }
+                done++;
+              }
+              if (a === b) diagonal.push(blackA.map((value, i) => value + blackB[i]));
+              else matches.push({a, b, games: count,
+                winsA: blackA[0] + blackB[1], winsB: blackA[1] + blackB[0],
+                incomplete: blackA[2] + blackB[2], blackA, blackB});
+            }
+          }
+          const elo = estimateBenchmarkElo(matches);
+          results[size] = {adjacentGames, otherGames, matches, diagonal, elo};
+          if (log) {
+            if (!elo.length) console.log(`Benchmark ${size}x${size}: Elo unavailable (no finite MLE)`);
+            console.log(`Benchmark ${size}x${size} complete: ${done}/${total} games`);
+          }
+        }
+        if (log) console.log(`Benchmark complete: ${done}/${total} games`);
+        return json ? JSON.stringify(results) : results;
       }
       async function copyBotMatch(cell, size, black, white) {
         if (botMatchBusy) return;
@@ -1332,7 +1741,8 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
           cell.classList.remove("bot-match-running", "bot-match-copied");
           void cell.offsetWidth;
           cell.classList.add("bot-match-copied");
-          showRecordToast(t("botMatchCopied"));
+          const result = /RE\[([^\]]+)\]/.exec(sgf)?.[1];
+          showRecordToast(`${t("botMatchCopied")}${result ? ` (${result})` : ""}`);
         } catch (error) {
           showRecordToast(t("botMatchFailed", { message: error.message }));
         } finally {
@@ -1386,9 +1796,15 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         history = [],
         future = [],
         autoGenerated = false,
+        endgameGenerated = false,
         koPosition = null,
         hover = -1,
         preview = -1;
+      let previousBotStrength = null;
+      let sgfPlayerNames = null;
+      let sgfResult = null;
+      let debugDistributionCache = null;
+      let debugReviewButtonHold = false, debugReviewKeyHold = false;
       let shapeCache = new Map(),
         effects = [],
         effectId = 0,
@@ -1424,7 +1840,7 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         captureReplayPending = false,
         captureUndoPending = false,
         captureUndoHighlight = false,
-        botStrength = "1",
+        botStrength = "0",
         botTimer = null,
         botCaptures = new Set(),
         autoWarning = "",
@@ -1728,11 +2144,13 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
           recordOp,
           recordFixedEdit,
           autoGenerated,
+          endgameGenerated,
           autoSummary,
           finishDialogShown,
         };
       }
       function checkpoint() {
+        sgfPlayerNames = sgfResult = null;
         future = [];
         history.push(snapshot());
         autoSummary = null;
@@ -1759,6 +2177,7 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         recordOp = state.recordOp || null;
         recordFixedEdit = !!state.recordFixedEdit;
         autoGenerated = !!state.autoGenerated;
+        endgameGenerated = !!state.endgameGenerated;
         autoSummary = state.autoSummary || null;
         finishDialogShown = state.finishDialogShown || false;
       }
@@ -1803,6 +2222,7 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
           lastAction: null, recordOp: code,
           recordFixedEdit: !!options.fixedEdit || kind === "E",
           autoGenerated: !!options.autoGenerated,
+          endgameGenerated: !!options.endgameGenerated,
           autoSummary: null,
         };
         if (point === "tt") {
@@ -1857,6 +2277,7 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         recordOp = null;
         recordFixedEdit = false;
         autoGenerated = false;
+        endgameGenerated = false;
         autoSummary = null;
         clearEffects();
         if (markStarted) {
@@ -1874,7 +2295,7 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         }
         action();
       }
-      function edit(x, y, erase = false, automated = false) {
+      function edit(x, y, erase = false, automated = false, endgame = false) {
         if (explanation || historyAnimation || selfCaptureVisual || captureReplayPending) return;
         if (!automated) {
           autoWarning = "";
@@ -1896,6 +2317,7 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         const action = advancePosition(snapshot(), code, N, {
           fixedEdit: !automated && mode !== "alternate",
           autoGenerated: automated && autoPlay,
+          endgameGenerated: automated && endgame,
         });
         if (action.error) {
           if (action.error === "ko" &&
@@ -1913,8 +2335,11 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
           return;
         }
         if (historyNavigation && future.length && !automated) {
-          openRecordTab(() => branchMoveUrl(code), true);
-          return;
+          if (history.length) {
+            openRecordTab(() => branchMoveUrl(code), true);
+            return;
+          }
+          if (!saveBeforeDiscard()) return;
         }
         if (!value) {
           explanationPulsePending = false;
@@ -1947,7 +2372,7 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         playMoveEffects(before, i, value);
         refresh();
       }
-      function pass(automated = false) {
+      function pass(automated = false, endgame = false) {
         if (!automated) {
           autoWarning = "";
           hover = -1;
@@ -1963,8 +2388,11 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
           return;
         const code = (turn === 1 ? "B" : "W") + "tt";
         if (!automated && historyNavigation && future.length) {
-          openRecordTab(() => branchMoveUrl(code), true);
-          return;
+          if (history.length) {
+            openRecordTab(() => branchMoveUrl(code), true);
+            return;
+          }
+          if (!saveBeforeDiscard()) return;
         }
         if (!automated) {
           historyNavigation = false;
@@ -1975,6 +2403,7 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
           passId: passSerial + 1,
           hidePass: automated && autoPlay && !autoFromFinishDialog,
           autoGenerated: automated && autoPlay,
+          endgameGenerated: automated && endgame,
         });
         checkpoint();
         if (!automated && opponent === "bot") firstMoveHintConsumed = true;
@@ -1989,19 +2418,20 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         botCaptures.clear();
         overlayHover = -2;
       }
-      function beginnerLegalMoves(color, excludeEyes = false) {
+      function beginnerLegalMoves(color, excludeEyes = false, excludeCaptures = false) {
         const legal = [];
         for (let i = 0; i < cells.length; i++) {
           if (cells[i]) continue;
           const result = tryMove(i, color);
           if (result.error || result.next[i] !== color ||
+              (excludeCaptures && result.captured) ||
               (excludeEyes && isDeferredEyeFill(i, color, cells, result))) continue;
           legal.push(i);
         }
         return legal;
       }
-      function chooseBeginnerMove(excludeEyes = false) {
-        const legal = beginnerLegalMoves(turn, excludeEyes), nearHuman = [], nearBot = [];
+      function chooseBeginnerMove(excludeEyes = false, excludeCaptures = false) {
+        const legal = beginnerLegalMoves(turn, excludeEyes, excludeCaptures), nearHuman = [], nearBot = [];
         for (const i of legal) {
           const neighbors = adjacent(i);
           if (neighbors.some((j) => cells[j] === humanColor)) nearHuman.push(i);
@@ -2026,11 +2456,67 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         return choices.length
           ? choices[Math.floor(Math.random() * choices.length)] : -1;
       }
+      function isFalseEye(index, color, board) {
+        const x = index % N, y = Math.floor(index / N);
+        let diagonalCount = 0, enemyCount = 0;
+        for (const dx of [-1, 1]) for (const dy of [-1, 1]) {
+          const nx = x + dx, ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
+          const stone = board[ny * N + nx];
+          diagonalCount++;
+          if (!stone) return false;
+          if (stone === 3 - color) {
+            if (groupAt(ny * N + nx, board).liberties.size < 2) return false;
+            enemyCount++;
+          }
+        }
+        return enemyCount >= (diagonalCount === 4 ? 2 : 1);
+      }
       function isDeferredEyeFill(index, color, board, result) {
         const neighbors = adjacent(index);
         return !result.captured && neighbors.every((j) => board[j] === color) &&
+          !isFalseEye(index, color, board) &&
           !(groupAt(index, result.next).liberties.size >= 2 &&
             neighbors.some((j) => groupAt(j, board).liberties.size === 1));
+      }
+      function isAbsolutelySafeGroup(board, index, color) {
+        const { groupIndex, groups } = analyzeGroups(board);
+        const pending = [groupIndex[index]];
+        const seen = new Uint8Array(groups.length);
+        seen[pending[0]] = 1;
+        for (let i = 0; i < pending.length; i++) {
+          const group = groups[pending[i]];
+          if (group.liberties.length < 2) return false;
+          for (const liberty of group.liberties) {
+            for (const neighbor of adjacent(liberty)) {
+              const id = groupIndex[neighbor];
+              if (id < 0 || groups[id].color !== color) return false;
+              if (!seen[id]) {
+                seen[id] = 1;
+                pending.push(id);
+              }
+            }
+          }
+        }
+        return true;
+      }
+      function chooseAbsolutelySafeEyeFill() {
+        const candidates = [];
+        for (let i = 0; i < cells.length; i++) {
+          if (!cells[i] && adjacent(i).every((j) => cells[j] === turn))
+            candidates.push(i);
+        }
+        while (candidates.length) {
+          const choice = Math.floor(Math.random() * candidates.length);
+          const i = candidates[choice];
+          candidates[choice] = candidates.at(-1);
+          candidates.pop();
+          const result = tryMove(i, turn);
+          if (result.error || result.next[i] !== turn ||
+              !isDeferredEyeFill(i, turn, cells, result)) continue;
+          if (isAbsolutelySafeGroup(result.next, i, turn)) return i;
+        }
+        return -1;
       }
       function isFinishingStage(color) {
         for (let i = 0; i < cells.length; i++) {
@@ -2041,16 +2527,31 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         }
         return true;
       }
-      // The seven public levels share three move policies. Mixed levels choose
+      // The bot levels share three move policies. Mixed levels choose
       // one of the existing policies independently at the start of each turn.
+      const LEVEL9_MODEL = {
+        weights: [-1.1017072941, 1.0176014993, 1.0809281425,
+          1.2128074048, -1.6524418854, -1.9669050822,
+          -2.0641217114, -2.5756302349, 0.9937571082,
+          1.0514978445, 1.3068542193, -1.0822850844,
+          -1.1329168897, -1.3197712856, 2.321030896,
+          2.4230193887, 2.2841515528, 2.7401563229,
+          -1.0395178764, -0.5814678529],
+        intercept: 0.9956385099,
+      };
       const BOT_POLICIES = {
+        "0": { kind: "beginner" },
         "1": { kind: "beginner" },
         "2": { kind: "tactical" },
         "3": { kind: "mixed", tacticalChance: 0.72 },
         "4": { kind: "mixed", tacticalChance: 0.42 },
         "5": { kind: "search", depth: 0, averageWeight: 0 },
-        "6": { kind: "search", depth: 2, averageWeight: 5 },
-        "7": { kind: "search", depth: 2, averageWeight: 10, selective: true },
+        "6": { kind: "search", depth: 2, averageWeight: 5, rootLimit: 4, searchWidth: 4 },
+        "7": { kind: "search", depth: 2, averageWeight: 10, selective: true, deepWidth: 1 },
+        "8": { kind: "search", depth: 2, averageWeight: 10, selective: true,
+          rootCandidates: 6, deepWidth: 4 },
+        "9": { kind: "search", depth: 2, averageWeight: 10, selective: true,
+          rootCandidates: 6, deepWidth: 4, model: LEVEL9_MODEL },
       };
       function activeBotPolicy() {
         const policy = BOT_POLICIES[botStrength];
@@ -2058,21 +2559,49 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         return Math.random() < policy.tacticalChance
           ? BOT_POLICIES["2"] : BOT_POLICIES["5"];
       }
-      function chooseBotMove(finishing = false, silent = false, excludeEyes = false) {
+      function chooseOpeningMove() {
+        const lines = N === 9 ? [5, 4, 3] : N === 7 ? [4, 3] : [3, 2];
+        const points = lines.map(() => []);
+        for (let i = 0; i < cells.length; i++) {
+          const x = i % N, y = Math.floor(i / N);
+          const line = Math.min(x, y, N - 1 - x, N - 1 - y) + 1;
+          const group = lines.indexOf(line);
+          if (group >= 0) points[group].push(i);
+        }
+        let index;
+        do {
+          const ring = points[Math.floor(Math.random() * points.length)];
+          index = ring[Math.floor(Math.random() * ring.length)];
+        } while (cells[index]);
+        return index;
+      }
+      function chooseBotMove(finishing = false, silent = false, excludeEyes = false, selection = null) {
+        if (selection) selection.endgame = finishing;
         const policy = finishing ? null : activeBotPolicy();
+        const excludeCaptures = botStrength === "0" && turn !== humanColor;
         if (policy?.kind === "tactical") {
           const tactical = chooseLevel2TacticalMove(excludeEyes);
           if (tactical >= 0) return tactical;
         }
-        if (!finishing && isFinishingStage(turn))
-          return policy.kind === "beginner" || policy.kind === "tactical"
-            ? -1 : chooseAutoFallbackMove(silent);
+        if (!finishing && isFinishingStage(turn)) {
+          if (policy.kind === "beginner" || policy.kind === "tactical") return -1;
+          if (selection) selection.endgame = true;
+          return chooseAutoFallbackMove(silent);
+        }
         if (policy?.kind === "beginner" || policy?.kind === "tactical")
-          return chooseBeginnerMove(excludeEyes);
-        if (policy?.kind === "search")
-          return chooseStrongMove(
-            rankedMoves(cells, turn, koPosition, 12, policy.averageWeight),
-            12, policy);
+          return chooseBeginnerMove(excludeEyes, excludeCaptures);
+        if (Number(botStrength) >= 5 && policy?.kind === "search" &&
+            history.length < 4 &&
+            (history.length === 0 ? cells.every((stone) => !stone) :
+              history[0].cells.every((stone) => !stone)))
+          return chooseOpeningMove();
+        if (policy?.kind === "search") {
+          const move = chooseStrongMove(
+            rankedMoves(cells, turn, koPosition, policy.rootLimit ?? 12,
+              policy.averageWeight, true, policy.model),
+            policy.searchWidth ?? 12, policy);
+          return move >= 0 ? move : chooseAbsolutelySafeEyeFill();
+        }
         let best = -1,
           bestScore = -Infinity,
           bestFillsEye = true;
@@ -2082,6 +2611,7 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
           if (
             result.error ||
             result.next[i] !== turn ||
+            (excludeCaptures && result.captured) ||
             autoSeen.has(result.next.join(""))
           )
             continue;
@@ -2098,19 +2628,22 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
             const after = groupAt(member, result.next);
             return total + (after.liberties.size >= 2 ? 1 : 0);
           }, 0);
-          if (group.liberties.size < 2 &&
-              group.members.size > 1 && !resolved) continue;
+          if (!resolved && group.liberties.size === 1) {
+            if (group.members.size >= 3) continue;
+            const liberty = group.liberties.values().next().value;
+            if (!adjacent(liberty).some((j) =>
+                result.next[j] === 3 - turn &&
+                groupAt(j, result.next).liberties.size === 1)) continue;
+          }
           let score =
             result.captured * 25 +
             Math.min(group.liberties.size, 6) * 1.5 -
             (group.liberties.size === 1 ? 25 : 0) +
             resolved * 1000 +
-            Math.random() * 2;
+            Math.random() * 0.02;
           score += endangeredNeighbors * 12;
-          const x = i % N,
-            y = Math.floor(i / N);
-          score -=
-            Math.abs(x - (N - 1) / 2) * 0.12 + Math.abs(y - (N - 1) / 2) * 0.12;
+          score += neighbors.filter((j) => cells[j] !== turn).length * 0.03;
+          score -= 0.01 * edgePenalty(i);
           if (
             best < 0 ||
             (bestFillsEye && !fillsEye) ||
@@ -2127,6 +2660,11 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         button.classList.remove("button-pulse");
         void button.offsetWidth;
         button.classList.add("button-pulse");
+      }
+      function edgePenalty(index) {
+        const dx = Math.abs(index % N - (N - 1) / 2);
+        const dy = Math.abs(Math.floor(index / N) - (N - 1) / 2);
+        return 0.12 * Math.max(dx, dy) + 0.0144 * (dx + dy);
       }
       function chooseAutoFallbackMove(silent = false) {
         if (!silent) pulseButton(document.querySelector("#auto"));
@@ -2169,41 +2707,206 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         return score;
       }
 
-      function rankedMoves(board, color, previous, limit, averageWeight) {
-        const moves = [];
-        const escapes = new Set();
-        const seen = new Set();
+      function analyzeGroups(board) {
+        const groupIndex = new Int16Array(board.length);
+        groupIndex.fill(-1);
+        const result = [];
+        const marks = new Uint16Array(board.length);
         for (let i = 0; i < board.length; i++) {
-          if (board[i] !== color || seen.has(i)) continue;
-          const group = groupAt(i, board);
-          for (const member of group.members) seen.add(member);
-          if (group.liberties.size === 1) {
-            escapes.add(group.liberties.values().next().value);
+          const color = board[i];
+          if (!color || groupIndex[i] >= 0) continue;
+          const index = result.length;
+          const members = [i], liberties = [];
+          groupIndex[i] = index;
+          for (let j = 0; j < members.length; j++) {
+            for (const k of adjacent(members[j])) {
+              if (board[k] === 0) {
+                if (marks[k] !== index + 1) { marks[k] = index + 1; liberties.push(k); }
+              }
+              else if (board[k] === color && groupIndex[k] < 0) {
+                groupIndex[k] = index;
+                members.push(k);
+              }
+            }
+          }
+          result.push({color, members, liberties});
+        }
+        return {groupIndex, groups: result};
+      }
+      function groupValue(stones, liberties, model = null, own = false) {
+        if (model) {
+          const offset = own ? 10 : 0;
+          const slot = Math.max(0, Math.min(liberties, 4) - 1);
+          const weights = model.weights;
+          return (own ? -1 : 1) * 100 * (weights[offset + slot] * stones +
+            weights[offset + 4 + slot] + weights[offset + 8] * Math.min(liberties, 6));
+        }
+        const risk = liberties === 1 ? 0.35 : liberties === 2 ? 0.1 : 0;
+        return stones * 100 * (1 - risk) + Math.min(liberties, 6) * 2;
+      }
+      function rankedMoves(board, color, previous, limit, averageWeight,
+        materialize = true, model = null) {
+        const moves = [];
+        const {groupIndex, groups: original} = analyzeGroups(board);
+        const opponents = 3 - color;
+        const escapes = new Set();
+        for (const group of original) {
+          if (group.color === color && group.liberties.length === 1) {
+            escapes.add(group.liberties[0]);
           }
         }
+        let baseScore = model ? -100 * model.intercept : 0;
+        const baseTotals = [0, 0, 0], baseCounts = [0, 0, 0];
+        for (const group of original) {
+          baseScore += (group.color === color ? 1 : -1) *
+            groupValue(group.members.length, group.liberties.length, model,
+              group.color === color);
+          baseTotals[group.color] += Math.min(group.liberties.length, 5);
+          baseCounts[group.color]++;
+        }
+        const libertyMarks = new Uint16Array(board.length);
         for (let i = 0; i < board.length; i++) {
           if (board[i]) continue;
-          const result = tryMove(i, color, board, previous);
-          if (result.error || result.next[i] !== color) continue;
-          if (isDeferredEyeFill(i, color, board, result)) continue;
-          const x = i % N,
-            y = Math.floor(i / N);
-          const center = Math.abs(x - (N - 1) / 2) + Math.abs(y - (N - 1) / 2);
-          moves.push({
-            index: i,
-            board: result.next,
-            tactical: result.captured > 0 || escapes.has(i),
-            rank:
-              evaluateBoard(result.next, color, false, averageWeight) +
-              result.captured * 2 -
-              center * 0.12,
-          });
+          const neighbors = adjacent(i);
+          const friends = [], enemies = [];
+          let eye = true;
+          for (const j of neighbors) {
+            const stone = board[j];
+            if (stone !== color) eye = false;
+            if (!stone) continue;
+            const g = groupIndex[j];
+            const collection = stone === color ? friends : enemies;
+            if (!collection.includes(g)) collection.push(g);
+          }
+          const removed = [];
+          let captured = 0;
+          for (const id of enemies) {
+            const group = original[id];
+            if (group.liberties.length !== 1) continue;
+            removed.push(id);
+            captured += group.members.length;
+          }
+          const stamp = i + 1;
+          let joinedLiberties = 0;
+          function addLiberty(point) {
+            if (point !== i && libertyMarks[point] !== stamp) {
+              libertyMarks[point] = stamp;
+              joinedLiberties++;
+            }
+          }
+          let joinedStones = 1;
+          for (const id of friends) {
+            const group = original[id];
+            joinedStones += group.members.length;
+            for (const liberty of group.liberties) addLiberty(liberty);
+          }
+          for (const j of neighbors) if (board[j] === 0) addLiberty(j);
+          const exposed = captured ? new Map() : null;
+          for (const id of removed) {
+            for (const stone of original[id].members) {
+              for (const j of adjacent(stone)) {
+                if (!board[j]) continue;
+                const neighborId = groupIndex[j];
+                if (friends.includes(neighborId)) addLiberty(stone);
+                else if (!removed.includes(neighborId)) {
+                  let sites = exposed.get(neighborId);
+                  if (!sites) exposed.set(neighborId, sites = new Set());
+                  sites.add(stone);
+                }
+              }
+              if (neighbors.includes(stone)) addLiberty(stone);
+            }
+          }
+          if (!joinedLiberties) continue;
+          if (eye && !captured && !isFalseEye(i, color, board) && !(joinedLiberties >= 2 &&
+              friends.some(id => original[id].liberties.length === 1))) continue;
+          if (previous && previous[i] === color) {
+            let same = true;
+            for (let j = 0; j < board.length; j++) {
+              const stone = j === i ? color : removed.includes(groupIndex[j]) ? 0 : board[j];
+              if (stone !== previous[j]) { same = false; break; }
+            }
+            if (same) continue;
+          }
+          const modified = new Map();
+          for (const id of enemies) {
+            if (removed.includes(id)) continue;
+            const group = original[id];
+            const added = exposed?.get(id)?.size ?? 0;
+            modified.set(id, group.liberties.length - 1 + added);
+          }
+          if (exposed) for (const [id, added] of exposed) {
+            if (modified.has(id)) continue;
+            modified.set(id, original[id].liberties.length + added.size);
+          }
+          let score = baseScore;
+          const totals = baseTotals.slice(), counts = baseCounts.slice();
+          function adjust(groupColor, stones, before, after) {
+            const sign = groupColor === color ? 1 : -1;
+            if (before >= 0) {
+              score -= sign * groupValue(stones, before, model, groupColor === color);
+              totals[groupColor] -= Math.min(before, 5);
+              counts[groupColor]--;
+            }
+            if (after >= 0) {
+              score += sign * groupValue(stones, after, model, groupColor === color);
+              totals[groupColor] += Math.min(after, 5);
+              counts[groupColor]++;
+            }
+          }
+          for (const id of friends) {
+            const group = original[id];
+            adjust(color, group.members.length, group.liberties.length, -1);
+          }
+          for (const id of removed) {
+            const group = original[id];
+            adjust(opponents, group.members.length, group.liberties.length, -1);
+          }
+          for (const [id, liberties] of modified) {
+            const group = original[id];
+            adjust(group.color, group.members.length, group.liberties.length, liberties);
+          }
+          adjust(color, joinedStones, -1, joinedLiberties);
+          if (averageWeight) {
+            const own = counts[color] ? totals[color] / counts[color] : 0;
+            const opponent = counts[opponents] ? totals[opponents] / counts[opponents] : 0;
+            score += model ? -100 * (model.weights[19] * own +
+              model.weights[9] * opponent) : averageWeight * (own - opponent);
+          }
+          moves.push({index: i, removed, evaluation: score,
+            tactical: captured > 0 || escapes.has(i),
+            rank: score + captured * 2 - edgePenalty(i)});
         }
         moves.sort((a, b) => b.rank - a.rank || a.index - b.index);
-        // Always retain captures and moves at an endangered group's last liberty.
-        return moves.filter((move, index) => index < limit || move.tactical);
+        return moves.filter((move, index) => index < limit || move.tactical).map(move => {
+          const {removed} = move;
+          const result = {index: move.index, evaluation: move.evaluation, tactical: move.tactical, rank: move.rank};
+          if (materialize) {
+            result.board = board.slice();
+            result.board[move.index] = color;
+            for (const id of removed) for (const stone of original[id].members) result.board[stone] = 0;
+          }
+          return result;
+        });
       }
 
+      function learnedEvaluation(board, rootColor, nextColor, model) {
+        const weights = model.weights;
+        let value = model.intercept;
+        const totals = [0, 0, 0], counts = [0, 0, 0];
+        for (const group of analyzeGroups(board).groups) {
+          const offset = group.color === nextColor ? 0 : 10;
+          const slot = Math.max(0, Math.min(group.liberties.length, 4) - 1);
+          value += weights[offset + slot] * group.members.length +
+            weights[offset + 4 + slot] +
+            weights[offset + 8] * Math.min(group.liberties.length, 6);
+          totals[group.color] += Math.min(group.liberties.length, 5);
+          counts[group.color]++;
+        }
+        value += weights[9] * (counts[nextColor] ? totals[nextColor] / counts[nextColor] : 0) +
+          weights[19] * (counts[3 - nextColor] ? totals[3 - nextColor] / counts[3 - nextColor] : 0);
+        return 100 * value * (rootColor === nextColor ? 1 : -1);
+      }
       function searchPosition(
         board,
         color,
@@ -2215,26 +2918,31 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         beta,
         width,
         averageWeight,
+        model = null,
       ) {
         if (passCount >= 2) return evaluateBoard(board, rootColor, true, averageWeight);
-        if (depth === 0) return evaluateBoard(board, rootColor, false, averageWeight);
+        if (depth === 0) return model ? learnedEvaluation(board, rootColor, color, model) :
+          evaluateBoard(board, rootColor, false, averageWeight);
         const maximizing = color === rootColor;
-        const moves = rankedMoves(board, color, previous, width, averageWeight);
+        const moves = rankedMoves(board, color, previous, width, averageWeight, depth > 1, model);
         moves.push({ index: -1, board });
         let best = maximizing ? -Infinity : Infinity;
         for (const move of moves) {
-          const value = searchPosition(
-            move.board,
-            3 - color,
-            move.index < 0 ? null : board,
-            Math.max(0, depth - 1),
-            rootColor,
-            move.index < 0 ? passCount + 1 : 0,
-            alpha,
-            beta,
-            width,
-            averageWeight,
-          );
+          const value = depth === 1 && move.index >= 0
+            ? (color === rootColor ? move.evaluation : -move.evaluation)
+            : searchPosition(
+                move.board,
+                3 - color,
+                move.index < 0 ? null : board,
+                Math.max(0, depth - 1),
+                rootColor,
+                move.index < 0 ? passCount + 1 : 0,
+                alpha,
+                beta,
+                width,
+                averageWeight,
+                model,
+              );
           best = maximizing ? Math.max(best, value) : Math.min(best, value);
           if (maximizing) alpha = Math.max(alpha, best);
           else beta = Math.min(beta, best);
@@ -2243,46 +2951,58 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         return best;
       }
 
-      function chooseStrongMove(moves, width, policy) {
-        const { depth, averageWeight, selective = false } = policy;
+      function chooseStrongMove(moves, width, policy, returnProbabilities = false) {
+        const { depth, averageWeight, selective = false, model = null } = policy;
+        const band = N === 5 ? 4 : 2;
         const opening = N === 9 && history.length < 5 &&
           cells.filter(Boolean).length < 5;
         if (!opening) moves.push({ index: -1, board: cells });
         let bestScore = -Infinity;
         const choices = [];
+        const topScores = [];
+        const topLimit = policy.rootCandidates ?? 3;
         for (const move of moves) {
-          let distance = 0;
           if (opening) {
             const x = move.index % N,
               y = Math.floor(move.index / N);
             if (Math.min(x, y, N - 1 - x, N - 1 - y) < 2 &&
                 !move.tactical && adjacent(move.index).every((j) => !cells[j]))
               continue;
-            distance = Math.abs(x - 4) + Math.abs(y - 4);
           }
-          const score = searchPosition(
+          const cutoff = selective
+            ? (topScores.length === topLimit ? topScores[topLimit - 1] - 0.000001 : -Infinity)
+            : (depth > 0 ? bestScore - band - 0.000001 : -Infinity);
+          let score = searchPosition(
             move.board,
             3 - turn,
             move.index < 0 ? null : cells,
             depth,
             turn,
             move.index < 0 ? passes + 1 : 0,
-            -Infinity,
+            cutoff,
             Infinity,
             width,
             averageWeight,
+            model,
           );
+          if (score <= cutoff) score = -Infinity;
           if (score > bestScore) bestScore = score;
-          choices.push({ index: move.index, board: move.board, score, distance });
+          if (selective && score > -Infinity) {
+            topScores.push(score);
+            topScores.sort((a, b) => b - a);
+            if (topScores.length > topLimit) topScores.pop();
+          }
+          choices.push({ index: move.index, board: move.board, score });
         }
-        if (!choices.length) return -1;
+        if (!choices.length) return returnProbabilities ? [] : -1;
         let considered = choices;
         if (selective) {
           considered = choices.map((move, order) => ({ ...move, order }))
             .sort((a, b) => b.score - a.score || a.order - b.order)
-            .slice(0, 3)
-            .sort((a, b) => a.order - b.order);
-          for (const move of considered)
+            .slice(0, policy.rootCandidates ?? 3);
+          let deepBest = -Infinity;
+          for (const move of considered) {
+            const cutoff = deepBest - band - 0.000001;
             move.score = searchPosition(
               move.board,
               3 - turn,
@@ -2290,23 +3010,31 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
               4,
               turn,
               move.index < 0 ? passes + 1 : 0,
-              -Infinity,
+              cutoff,
               Infinity,
-              2,
+              policy.deepWidth ?? 2,
               averageWeight,
+              model,
             );
+            if (move.score <= cutoff) move.score = -Infinity;
+            deepBest = Math.max(deepBest, move.score);
+          }
+          considered.sort((a, b) => a.order - b.order);
           bestScore = Math.max(...considered.map((move) => move.score));
         }
-        const band = N === 5 ? 4 : 2;
         const initial = N === 5 ? 2 : N === 7 ? 1 : 0.8;
         const final = N === 5 ? 0.5 : 0.25;
         const temperature = initial + (final - initial) *
           Math.min(history.length, 11) / 11;
         const near = considered.filter((move) => bestScore - move.score <= band);
         const weights = near.map((move) =>
-          Math.exp((move.score - bestScore - 0.12 * (opening ? move.distance : 0)) /
+          Math.exp((move.score - bestScore - (opening ? edgePenalty(move.index) : 0)) /
             temperature));
-        let draw = Math.random() * weights.reduce((sum, weight) => sum + weight, 0);
+        const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
+        if (returnProbabilities)
+          return near.map((move, i) => ({ index: move.index,
+            probability: weights[i] / totalWeight }));
+        let draw = Math.random() * totalWeight;
         for (let i = 0; i < near.length; i++) {
           draw -= weights[i];
           if (draw < 0) return near[i].index;
@@ -2314,6 +3042,78 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         return near.at(-1).index;
       }
 
+      function debugMoveProbabilities(strength) {
+        const policy = BOT_POLICIES[strength];
+        if (policy?.kind !== "search") return [];
+        const moves = rankedMoves(cells, turn, koPosition, policy.rootLimit ?? 12,
+          policy.averageWeight, true, policy.model);
+        const probabilities = chooseStrongMove(moves, policy.searchWidth ?? 12, policy, true);
+        const selected = new Set(probabilities.map(move => move.index));
+        for (const { index } of moves) if (index >= 0 && !selected.has(index))
+          probabilities.push({ index, probability: null });
+        return probabilities;
+      }
+      function renderDebugProbabilities() {
+        const layer = document.querySelector("#debug-probabilities");
+        const hide = () => {
+          if (layer.childElementCount) layer.replaceChildren();
+          delete layer.dataset.positionKey;
+        };
+        if (playMode !== "debug" || Number(botStrength) < 5) {
+          hide();
+          return;
+        }
+        const hasPrevious = Number(previousBotStrength) >= 5;
+        const showProbabilities = !explanation && !autoPlay && !finished &&
+          !(historyNavigation && (debugReviewButtonHold || debugReviewKeyHold)) &&
+          !isFinishingStage(turn) &&
+          !(history.length < 4 &&
+            (history.length === 0 ? cells.every((stone) => !stone) :
+              history[0].cells.every((stone) => !stone)));
+        const key = [N, botStrength, previousBotStrength, turn, initialTurn,
+          history.length, passes, cells.join(""), koPosition?.join("") || "",
+          showProbabilities].join(":");
+        if (layer.dataset.positionKey === key) return;
+        if (showProbabilities && debugDistributionCache?.key !== key) {
+          const current = debugMoveProbabilities(botStrength);
+          const previous = !hasPrevious ? [] : previousBotStrength === botStrength
+            ? current : debugMoveProbabilities(previousBotStrength);
+          debugDistributionCache = { key, current, previous };
+        }
+        const { current, previous } = showProbabilities
+          ? debugDistributionCache : { current: [], previous: [] };
+        const byIndex = new Map();
+        const show = probability => probability === null ? "-" : Math.round(probability * 100);
+        for (const { index, probability } of current) if (index >= 0)
+          byIndex.set(index, { current: show(probability) });
+        for (const { index, probability } of previous) if (index >= 0) {
+          const entry = byIndex.get(index) ?? {};
+          entry.previous = show(probability);
+          byIndex.set(index, entry);
+        }
+        const label = (kind, value, y, changed = false) => {
+          if (value === undefined) return "";
+          const text = typeof value === "string" ? value : `${value}%`;
+          const width = value === "-" ? 20 : Math.max(34, text.length * 11 + 8);
+          return `<g class="debug-${kind}${changed ? " changed" : ""}">` +
+            `<rect x="${-width / 2}" y="${y - 10}" width="${width}" height="20" rx="4"/>` +
+            `<text x="0" y="${y + 1}">${text}</text></g>`;
+        };
+        layer.innerHTML = [...byIndex].map(([index, values]) => {
+          const x = P + (index % N) * S;
+          const y = P + Math.floor(index / N) * S;
+          return `<g class="debug-label" data-index="${index}" transform="translate(${x},${y})">` +
+            label("current", values.current, -12,
+              hasPrevious && values.current !== undefined &&
+                values.current !== values.previous) +
+            label("previous", values.previous, 12) + `</g>`;
+        }).join("") +
+          `<g class="debug-label" transform="translate(${720 - BOARD_MARGIN / 2},360)">` +
+          label("current", `L${botStrength}`, -12) +
+          (hasPrevious ? label("previous", `L${previousBotStrength}`, 12) : "") +
+          `</g>`;
+        layer.dataset.positionKey = key;
+      }
       function isAlternatingMove(previous, next, color) {
         const code = next.recordOp || "";
         if (code[0] !== (color === 1 ? "B" : "W")) return false;
@@ -2352,6 +3152,7 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
           base.recordOp = null;
           base.recordFixedEdit = false;
           base.autoGenerated = false;
+          base.endgameGenerated = false;
           base.koPosition = null;
           base.passes = 0;
           base.lastPass = "";
@@ -2362,6 +3163,7 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
           recordOp = null;
           recordFixedEdit = false;
           autoGenerated = false;
+          endgameGenerated = false;
           koPosition = null;
           passes = 0;
           lastPass = "";
@@ -2387,7 +3189,7 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
       function beginSelectedGame(fromCurrent, chosenTurn = turn, branch = false) {
         const discarded = fromCurrent &&
           (alternatingHistoryStart(chosenTurn) > 0 || future.length > 0);
-        if (branch && discarded) {
+        if (branch && discarded && history.length) {
           openRecordTab(() => makeRecordUrl({ data: currentGameRecord(chosenTurn),
             play: "play", game: pendingGame || selectedGame,
             level: pendingBotStrength ?? botStrength, includeEditHistory: false }), true);
@@ -2405,7 +3207,10 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         editStarted = false;
         editNeedsTurn = false;
         selectedGame = game;
-        if (pendingBotStrength !== null) botStrength = pendingBotStrength;
+        if (pendingBotStrength !== null && pendingBotStrength !== botStrength) {
+          previousBotStrength = botStrength;
+          botStrength = pendingBotStrength;
+        }
         pendingGame = null;
         pendingBotStrength = null;
         if (!fromCurrent) {
@@ -2466,11 +3271,12 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
           if (autoPlay) {
             const finishingStage = isFinishingStage(turn);
             if (!autoFallback && finishingStage) autoFallback = true;
-            let move = chooseBotMove(autoFallback, false, !finishingStage);
+            const selection = {};
+            let move = chooseBotMove(autoFallback, false, !autoFallback && !finishingStage, selection);
             if (!autoFallback && (move < 0 && passes === 1 ||
                 move >= 0 && autoSeen.has(tryMove(move, turn).next.join("")))) {
               autoFallback = true;
-              move = chooseBotMove(true, false, !finishingStage);
+              move = chooseBotMove(true, false, false, selection);
             }
             if (move < 0 && passes === 1 &&
                 groups().some((group) => group.liberties.size === 1)) {
@@ -2480,11 +3286,13 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
               return;
             }
             if (move >= 0) autoSeen.add(tryMove(move, turn).next.join(""));
-            if (move < 0) pass(true);
-            else edit(move % N, Math.floor(move / N), false, true);
+            if (move < 0) pass(true, selection.endgame);
+            else edit(move % N, Math.floor(move / N), false, true, selection.endgame);
             return;
           }
-          const move = chooseBotMove();
+          const thinkingStart = performance.now();
+          const selection = {};
+          const move = chooseBotMove(false, false, false, selection);
           if (move >= 0) {
             const next = tryMove(move, turn).next;
             botCaptures = new Set(groups()
@@ -2505,15 +3313,15 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
               return;
             }
             if (Number(botStrength) <= 2 && move < 0) {
-              if (!showFinishDialog()) pass(true);
-            } else if (move < 0) pass(true);
+              if (!showFinishDialog()) pass(true, selection.endgame);
+            } else if (move < 0) pass(true, selection.endgame);
             else {
-              edit(move % N, Math.floor(move / N), false, true);
+              edit(move % N, Math.floor(move / N), false, true, selection.endgame);
               if (Number(botStrength) <= 2 && turn === humanColor &&
                   isFinishingStage(humanColor))
                 showFinishDialog();
             }
-          }, replyDelay);
+          }, botCaptures.size ? replyDelay : Math.max(0, replyDelay - (performance.now() - thinkingStart)));
           if (botCaptures.size) {
             overlayHover = -2;
             refresh();
@@ -2549,6 +3357,7 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
 
       function newGame(save = true) {
         if (save && !saveBeforeDiscard()) return;
+        sgfPlayerNames = sgfResult = null;
         explanationPulsePending = false;
         autoSummary = null;
         koExplanation = null;
@@ -2576,6 +3385,7 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         recordOp = null;
         recordFixedEdit = false;
         autoGenerated = false;
+        endgameGenerated = false;
         lastPassId = 0;
         editStarted = false;
         editNeedsTurn = false;
@@ -3627,6 +4437,7 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
           move = step.move;
         }
         paintBoard(board, move, finished && !explanation);
+        renderDebugProbabilities();
         const busy = !!historyAnimation || !!selfCaptureVisual || captureReplayPending;
         document.body.classList.toggle("explaining", !!explanation);
         document.querySelector("#play-controls").hidden = !!explanation || historyNavigation;
@@ -3663,8 +4474,10 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
           const node = document.querySelector(
             color === 1 ? "#black-score" : "#white-score",
           );
-          const person = opponent === "human" || color === humanColor
+          let person = opponent === "human" || color === humanColor
             ? t("you") : t("computer");
+          if ((playMode === "free" || playMode === "debug") && sgfPlayerNames?.[color - 1])
+            person = `[${sgfPlayerNames[color - 1]}]`;
           node.classList.toggle("leading", score.winner === color);
           node.classList.toggle("active", activeColor === color);
           node.querySelector(".score-person").textContent = person;
@@ -3674,6 +4487,7 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         }
         const nav = document.querySelector("nav");
         nav.classList.toggle("capture-mode", captureUndoHighlight && !historyNavigation);
+        document.querySelector("#clear").textContent = t(playMode === "play" ? "new" : "clear");
         document.querySelector("#auto").textContent = autoPlay
           ? t("stopAuto") : t("auto");
         document.querySelector("#auto").disabled = finished || busy || playMode === "edit";
@@ -3685,13 +4499,15 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
           !firstMoveHintConsumed &&
           !historyNavigation &&
           !lastPass;
-        const boardNotice = explanation ? t(explanation.steps[explanation.index].message) : finished ? t(score.winner === 1 ? "blackWins" : "whiteWins",
+        const resultNotice = !explanation && !future.length && sgfResult &&
+          (playMode === "free" || playMode === "debug") ? `[${sgfResult}]` : "";
+        const boardNotice = resultNotice ? "" : explanation ? t(explanation.steps[explanation.index].message) : finished ? t(score.winner === 1 ? "blackWins" : "whiteWins",
           { margin: Math.abs(score.black - score.total).toFixed(1) }) :
           (t(autoWarning || lastPass) ||
             (showFirstMoveHint ? t("placeHint") : ""));
         const reviewCount = historyNavigation && !explanation
           ? t("moveCount", { current: history.length, total: history.length + future.length }) : "";
-        const statusKey = `${boardNotice}:${reviewCount}`;
+        const statusKey = `${boardNotice}:${reviewCount}:${resultNotice}`;
         const status = document.querySelector("#status-note");
         status.classList.toggle("review-scrubber", historyNavigation && !explanation);
         document.querySelector("#overlay").classList.toggle("review-touch", historyNavigation && !explanation);
@@ -3701,18 +4517,42 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
             const timeline = fullTimeline(), total = timeline.length - 1;
             const width = 720 - 2 * BOARD_MARGIN;
             bars = `<rect class="review-progress" x="${BOARD_MARGIN}" y="${720 - BOARD_MARGIN}" width="${width * history.length / total}" height="${BOARD_MARGIN}"/>`;
+            const tint = (state) => state.endgameGenerated ? "review-endgame" :
+              state.autoGenerated ? "review-auto" : "";
             for (let i = 1; i <= total;) {
-              if (!timeline[i].autoGenerated) { i++; continue; }
+              const color = tint(timeline[i]);
+              if (!color) { i++; continue; }
               const start = i - 1;
-              while (i <= total && timeline[i].autoGenerated) i++;
-              bars += `<rect class="review-auto" x="${BOARD_MARGIN + width * start / total}" y="${720 - BOARD_MARGIN}" width="${width * (i - 1 - start) / total}" height="${BOARD_MARGIN}"/>`;
+              while (i <= total && tint(timeline[i]) === color) i++;
+              bars += `<rect class="${color}" x="${BOARD_MARGIN + width * start / total}" y="${720 - BOARD_MARGIN}" width="${width * (i - 1 - start) / total}" height="${BOARD_MARGIN}"/>`;
             }
           }
-          status.innerHTML = boardNotice || reviewCount
+          status.innerHTML = boardNotice || reviewCount || resultNotice
             ? `<rect x="${BOARD_MARGIN}" y="${720 - BOARD_MARGIN}" width="${720 - 2 * BOARD_MARGIN}" height="${BOARD_MARGIN}"/>` + bars +
               (boardNotice ? `<text x="360" y="${720 - BOARD_MARGIN / 2}" text-anchor="middle" dominant-baseline="central">${boardNotice}</text>` : "") +
               (reviewCount ? `<text class="review-count" x="${720 - BOARD_MARGIN - 26}" y="${720 - BOARD_MARGIN / 2}" text-anchor="end" dominant-baseline="central">${reviewCount}</text>` : "")
             : "";
+          if (resultNotice) {
+            const ns = "http://www.w3.org/2000/svg";
+            const viewport = document.createElementNS(ns, "svg");
+            const count = status.querySelector(".review-count");
+            const countLeft = count ? count.getBBox().x : 720 - BOARD_MARGIN;
+            const halfWidth = Math.max(0, Math.min(360 - BOARD_MARGIN, countLeft - 12 - 360));
+            viewport.setAttribute("x", 360 - halfWidth);
+            viewport.setAttribute("y", 720 - BOARD_MARGIN);
+            viewport.setAttribute("width", 2 * halfWidth);
+            viewport.setAttribute("height", BOARD_MARGIN);
+            viewport.setAttribute("overflow", "hidden");
+            const label = document.createElementNS(ns, "text");
+            label.setAttribute("x", halfWidth);
+            label.setAttribute("y", BOARD_MARGIN / 2);
+            label.setAttribute("text-anchor", "middle");
+            label.setAttribute("dominant-baseline", "central");
+            label.textContent = resultNotice;
+            viewport.append(label);
+            status.append(viewport);
+            if (count) status.append(count);
+          }
           displayedStatus = statusKey;
         }
         updateExplanationOffer();
@@ -3765,21 +4605,24 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         }
       });
       new ResizeObserver(refresh).observe(canvas.parentElement);
+      function needsStartChoice() {
+        return cells.some(Boolean) || history.length > 0 || turn !== 1;
+      }
       document
         .querySelector("#bot-strength")
         .addEventListener("change", (event) => {
           const strength = event.target.value;
           event.target.value = botStrength;
           if (strength === botStrength) return;
-          if (opponent === "human") {
+          if (playMode === "debug") {
+            previousBotStrength = botStrength;
             botStrength = strength;
             refresh();
             return;
           }
           pendingBotStrength = strength;
-          if (!cells.some(Boolean) && !history.length && !future.length)
-            beginSelectedGame(false);
-          else document.querySelector("#game-dialog").showModal();
+          if (needsStartChoice()) document.querySelector("#game-dialog").showModal();
+          else beginSelectedGame(false);
         });
       canvas.addEventListener("pointerdown", (e) => {
         if (explanation) { e.preventDefault(); return; }
@@ -3868,12 +4711,11 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
           refresh();
         } else {
           pendingGame = choice;
-          if (!cells.some(Boolean) && !history.length && !future.length)
-            beginSelectedGame(false);
-          else document.querySelector("#game-dialog").showModal();
+          if (needsStartChoice()) document.querySelector("#game-dialog").showModal();
+          else beginSelectedGame(false);
         }
       });
-      function switchToFree() {
+      function switchToFree(targetMode = "free") {
         explanationPulsePending = false;
         stopAuto();
         autoWarning = "";
@@ -3883,7 +4725,7 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
           collapseEditorPosition();
         }
         archiveEditHistory = false;
-        playMode = "free";
+        playMode = targetMode;
         opponent = "human";
         mode = "alternate";
         editStarted = false;
@@ -3923,7 +4765,10 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         if (nextMode === playMode) return;
         if (nextMode === "tab") { openRecordTab(() => makeRecordUrl()); return; }
         if (nextMode === "edit") { switchToEdit(); return; }
-        if (nextMode === "free") { switchToFree(); return; }
+        if (nextMode === "free" || nextMode === "debug") {
+          switchToFree(nextMode);
+          return;
+        }
         if (playMode === "edit" && editStarted) {
           if (!saveBeforeDiscard()) return;
           collapseEditorPosition();
@@ -4045,14 +4890,13 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
           autoWarning = "";
           autoFallback = false;
           mode = "alternate";
-          passes = 0;
           autoSeen = new Set([cells.join("")]);
         }
         refresh();
       });
       document.querySelector("#finish-ok").addEventListener("click", () => {
         document.querySelector("#finish-dialog").close();
-        autoForcedFinish = botStrength === "1";
+        autoForcedFinish = botStrength === "0" || botStrength === "1";
         autoFromFinishDialog = true;
         document.querySelector("#auto").click();
       });
@@ -4061,7 +4905,7 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         if (turn !== humanColor) pass(true);
       });
       document.querySelector("#finish-dialog").addEventListener("cancel", (event) => {
-        if (botStrength === "1") event.preventDefault();
+        if (botStrength === "0" || botStrength === "1") event.preventDefault();
         else if (turn !== humanColor) pass(true);
       });
       document.querySelector("#pass").addEventListener("click", () => pass());
@@ -4096,6 +4940,7 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
             refresh();
             continue;
           }
+          if (historyNavigation) renderDebugProbabilities();
           const action = direction > 0 ? target.lastAction : null;
           if (action?.color && action.index >= 0 &&
               before.cells[action.index] === 0)
@@ -4120,6 +4965,7 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         }
         historyNavigation = false;
         future = [];
+        sgfPlayerNames = sgfResult = null;
         startHistoryAnimation(before.cells, cells);
         refresh();
       });
@@ -4137,6 +4983,10 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
           clearTimeout(delay);
           clearInterval(repeat);
           delay = repeat = pointerId = null;
+          if (debugReviewButtonHold) {
+            debugReviewButtonHold = false;
+            refresh();
+          }
         };
         const step = () => {
           if (explanation || !historyNavigation || button.disabled || queuedHistorySteps.length) return;
@@ -4152,6 +5002,8 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
           delay = setTimeout(() => {
             delay = null;
             suppressClick = true;
+            debugReviewButtonHold = true;
+            refresh();
             step();
             repeat = setInterval(step, 70);
           }, 560);
@@ -4201,6 +5053,7 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
             restore(history.pop());
           }
         }
+        if (historyNavigation) renderDebugProbabilities();
         startHistoryAnimation(before.cells, cells);
         refresh();
       }
@@ -4263,6 +5116,19 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         historyNavigation = false;
         refresh();
       });
+      document.addEventListener("keyup", (event) => {
+        if (debugReviewKeyHold &&
+            ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) {
+          debugReviewKeyHold = false;
+          refresh();
+        }
+      });
+      window.addEventListener("blur", () => {
+        if (debugReviewKeyHold) {
+          debugReviewKeyHold = false;
+          refresh();
+        }
+      });
       document.addEventListener("keydown", (event) => {
         const target = event.target;
         if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing ||
@@ -4274,9 +5140,17 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
           if (!historyNavigation && !history.length) return;
           event.preventDefault();
           if (!historyNavigation) document.querySelector("#review-open").click();
+          if (event.repeat && !debugReviewKeyHold) {
+            debugReviewKeyHold = true;
+            refresh();
+          }
           navigate(-1, !event.repeat);
         } else if (historyNavigation && (event.key === "ArrowRight" || event.key === "ArrowDown")) {
           event.preventDefault();
+          if (event.repeat && !debugReviewKeyHold) {
+            debugReviewKeyHold = true;
+            refresh();
+          }
           navigate(1, !event.repeat);
         } else if ((event.key === "Home" && (historyNavigation || history.length)) ||
                    (event.key === "End" && historyNavigation)) {
@@ -4352,7 +5226,8 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         return { cells: Array(size * size).fill(0), koPosition: null,
           passes: 0, finished: false, lastPass: "", lastMove: -1,
           lastPassId: 0, lastAction: null, recordOp: null, recordFixedEdit: false,
-          autoGenerated: false, autoSummary: null, finishDialogShown: false };
+          autoGenerated: false, endgameGenerated: false,
+          autoSummary: null, finishDialogShown: false };
       }
       function fullTimeline() {
         return [...history, snapshot(), ...future.slice().reverse()];
@@ -4493,13 +5368,13 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         if (!/^(0|[1-9][0-9]*)$/.test(atText) || Number(atText) > codes.length)
           throw Error("Invalid history position");
         const game = params.get("game") || "black", play = params.get("play") || "play";
-        const first = params.get("first") || "B", level = params.get("level") || "1";
+        const first = params.get("first") || "B", level = params.get("level") || "0";
         const style = params.get("style") || "1";
         const lang = params.has("lang") ? (params.get("lang") || "en") : browserLanguage();
         const editMode = params.get("edit") || "alternate";
         const session = params.get("session") || "0";
-        if (!["black", "white"].includes(game) || !["play", "free", "edit"].includes(play) ||
-            !["B", "W"].includes(first) || !/^[1-7]$/.test(level) ||
+        if (!["black", "white"].includes(game) || !["play", "free", "debug", "edit"].includes(play) ||
+            !["B", "W"].includes(first) || !/^[0-9]$/.test(level) ||
             !["-2", "-1", "0", "1", "2"].includes(style) ||
             !["ja", "en"].includes(lang) ||
             !["alternate", "1", "2", "erase"].includes(editMode) ||
@@ -4532,6 +5407,8 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
       }
       function applyRecordData(data) {
         loadingRecord = true;
+        sgfPlayerNames = data.sgfPlayerNames || null;
+        sgfResult = data.sgfResult || null;
         stopAuto();
         cancelBot();
         clearEffects();
@@ -4555,6 +5432,7 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         archiveEditHistory = !!data.session;
         editStartColor = turn;
         botStrength = data.level;
+        debugDistributionCache = null;
         pendingGame = pendingBotStrength = null;
         displayStyle = data.style;
         document.querySelector("#display-style").value = displayStyle;
@@ -4658,6 +5536,12 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         }
         const nodes = tree();
         const root = nodes[0];
+        const sgfPlayerNames = ["PB", "PW"].map((key) =>
+          root.find(([name]) => name === key)?.[1]?.[0]
+            ?.replace(/[^\S ]+/g, " ").replace(/[\x00-\x1F\x7F-\x9F]/g, "").trim() || null);
+        const resultText = (root.find(([key]) => key === "RE")?.[1]?.[0] || "")
+          .replace(/[^\S ]+/g, " ").trim();
+        const sgfResult = /^[\x20-\x7E]+$/.test(resultText) ? resultText : null;
         const sizeText = root.find(([key]) => key === "SZ")?.[1]?.[0];
         const size = Number(sizeText);
         if (![5, 7, 9].includes(size) || String(size) !== sizeText)
@@ -4719,8 +5603,8 @@ Here T is the temperature and δ(m) is the 9×9 opening adjustment described in 
         }
         return { size, timeline, at: timeline.length - 1, game: selectedGame,
           play: "free", initialTurn: initialTurnForSgf, level: botStrength,
-          style: displayStyle, lang: language, editMode: "alternate", review: false,
-          branches };
+          style: displayStyle, lang: language, editMode: "alternate", review: true,
+          sgfPlayerNames, sgfResult, branches };
       }
       function makeSgf(data = recordData()) {
         let result = `(;FF[4]GM[1]SZ[${data.size}]`;
