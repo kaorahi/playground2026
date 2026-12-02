@@ -1996,7 +1996,8 @@ function findRaceBudget(input, options) {
       if (race.ended)
         return;
       race.max = data;
-      renderNavigation('race', race.round, race.max, race.playing, race.ended, fmt(race.round), race.seekTarget ?? race.round);
+      if (race.seekTarget == null)
+        renderNavigation('race', race.round, race.max, race.playing, race.ended, fmt(race.round));
     };
     worker.onerror = () => {
       if (worker === race.budgetWorker)
@@ -2033,9 +2034,10 @@ function resetRace(newInput = false, keepTimeline = false) {
   }
   race.ended = false;
   race.fraction = 0;
-  if (!keepTimeline)
+  if (!keepTimeline) {
     findRaceBudget(input, options);
-  renderRace();
+    renderRace();
+  }
 }
 function renderTracks() {
   const states = race.states;
@@ -2055,6 +2057,8 @@ function renderTracks() {
   $('raceScale').textContent = fmt(race.scale);
 }
 function renderRace(active = null) {
+  if (race.seekTarget != null)
+    return;
   const ranked = race.states.filter(s => s.done).sort((a, b) => (a.comp + a.writes) - (b.comp + b.writes));
   for (let s of race.states) {
     if (!active || active.includes(s))
@@ -2067,7 +2071,7 @@ function renderRace(active = null) {
   }
   if (mode === 'race')
     renderTracks();
-  renderNavigation('race', race.round, race.max, race.playing, race.ended, fmt(race.round), race.seekTarget ?? race.round);
+  renderNavigation('race', race.round, race.max, race.playing, race.ended, fmt(race.round));
 }
 function advanceRace(credit) {
   if (credit <= 0 || race.ended)
@@ -2124,6 +2128,7 @@ function seekRace(target) {
   if (target < race.round)
     resetRace(false, true);
   race.seekTarget = target;
+  renderNavigation('race', target, race.max, false, target === race.max, $('raceCounter').textContent);
   const step = () => {
     const deadline = performance.now() + 16;
     while (!race.ended && race.round < target) {
@@ -2136,8 +2141,8 @@ function seekRace(target) {
     else {
       race.seekRaf = 0;
       race.seekTarget = null;
+      renderRace();
     }
-    renderRace();
   };
   step();
 }
@@ -2683,7 +2688,7 @@ function setDetailView(view) {
 $('overviewMode').onclick = () => setDetailView('overview');
 $('stepsMode').onclick = () => setDetailView('steps');
 for (const [prefix, seek, toggle, reset, position, end] of [
-  ['race', seekRace, toggleRace, resetRace, () => race.round, () => race.max],
+  ['race', seekRace, toggleRace, resetRace, () => race.seekTarget ?? race.round, () => race.max],
   ['detail', seekDetail, toggleDetail, resetDetail, () => detail.index, () => detail.frames.length - 1]
 ]) {
   $(prefix + 'Play').onclick = toggle;
@@ -2745,7 +2750,7 @@ window.addEventListener('keydown', e => {
   } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
     e.preventDefault();
     const direction = e.key === 'ArrowLeft' ? -1 : 1;
-    mode === 'race' ? seekRace(race.round + direction) : detail.view === 'overview' ? seekTask(direction) : seekDetail(detail.index + direction);
+    mode === 'race' ? seekRace((race.seekTarget ?? race.round) + direction) : detail.view === 'overview' ? seekTask(direction) : seekDetail(detail.index + direction);
   }
 });
 window.addEventListener('resize', () => mode === 'race' ? renderRace() : renderDetail());
