@@ -1188,7 +1188,7 @@ const observations = [
   ['ほぼ整列済み', '初期配列がほぼ整列済みの場合には、どのアルゴリズムが有利でしょうか。', { racePattern: 'nearly', raceSize: '128', raceSpeed: '3' }, null, 'nearly-sorted'],
   ['逆順', '初期配列が完全に逆順という極端な場合です。一般の場合どどう順位が変わるでしょうか。', { racePattern: 'reverse' }, null, 'reverse'],
   ['整列済み', '初期配列がすでに整列済みの場合です。アルゴリズム設定の「シンプル」と「工夫」を切り替え、操作数の変化を比較してみましょう。', { racePattern: 'sorted' }, null, 'sorted'],
-  ['重複多数', '同じ値を持つ要素が多数ある場合を観察します。アルゴリズム設定の「シンプル」と「工夫」を切り替え、特にクイックソートの違いに注目してください。', { racePattern: 'few' }, null, 'duplicates'],
+  ['重複多数', '同じ値を持つ要素が多数ある場合を観察します。アルゴリズム設定の「シンプル」と「工夫」を切り替え、特にクイックソートの違いに注目。', { racePattern: 'few' }, null, 'duplicates'],
   ...META.map(m => [m.name, m.intro, null, m.id])
 ];
 const menuKey = ([, , , id, key]) => id || key;
@@ -1793,7 +1793,7 @@ function cancelAutoStart() {
 }
 const metricsHTML = () => ['比較回数', '書き込み回数', '合計'].map((name, i) => `<div class="metric"><span>${name}</span><b data-metric="${i}">0</b></div>`).join('');
 const metricValues = s => [s.comp, s.writes, s.comp + s.writes];
-$('raceGrid').innerHTML = META.map(m => `<a class="card" href="${menuFragment(m.id, algorithmDefaults)}"><div class="card-head"><div><h3>${m.name}</h3><div class="complexity">平均 ${m.avg} ・ 最悪 ${m.worst}</div></div><div class="status" id="status-${m.id}"></div></div><canvas class="plot" id="plot-${m.id}" aria-label="${m.name}の配列"></canvas><div class="metrics" id="metrics-${m.id}">${metricsHTML()}</div></a>`).join('');
+$('raceGrid').innerHTML = META.map(m => `<a class="card" href="${menuFragment(m.id, algorithmDefaults)}"><div class="card-head"><div><h3>${m.name}</h3><div class="complexity">${m.avg === m.worst ? m.avg : `平均 ${m.avg} ・ 最悪 ${m.worst}`}</div></div><div class="status" id="status-${m.id}"></div></div><canvas class="plot" id="plot-${m.id}" aria-label="${m.name}の配列"></canvas><div class="metrics" id="metrics-${m.id}">${metricsHTML()}</div></a>`).join('');
 $('raceTracks').innerHTML = META.map(m => `<div class="trackrow"><span>${m.name}</span><div class="track" aria-label="${m.name}の操作数"><div class="track-fill track-end" id="tf-${m.id}"><i id="tc-${m.id}" style="background:var(--compare)"></i><i id="tw-${m.id}" style="background:var(--write)"></i></div></div><span class="tracknum" id="tn-${m.id}">0</span></div>`).join('');
 updateComplexity();
 $('detailMetrics').innerHTML = metricsHTML();
