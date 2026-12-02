@@ -1,0 +1,2755 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ソートのアルゴリズム</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0c111b;
+        --panel: #131c29;
+        --panel2: #182333;
+        --line: #29384b;
+        --text: #e9f0fa;
+        --muted: #9cabc0;
+        --blue: #67b8fa;
+        --green: #50d9a1;
+        --base: #56b4e9;
+        --compare: #f0e442;
+        --write: #e69f00;
+        --special: #cc79a7;
+        --marker: #ff6666;
+        --ordered: #009e73;
+        --final: #ffffff;
+        --dim: #40566e;
+        --index: #67b8fa;
+        font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 0.875rem;
+      }
+      button,select,input {
+        font: inherit;
+      }
+      button,select {
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        background: var(--panel2);
+        color: var(--text);
+        padding: 8px 12px;
+        cursor: pointer;
+      }
+      button:hover,select:hover {
+        border-color: var(--blue);
+      }
+      button:focus-visible,select:focus-visible,input:focus-visible {
+        outline: 2px solid var(--blue);
+        outline-offset: 3px;
+      }
+      button:disabled {
+        opacity: .36;
+        cursor: not-allowed;
+      }
+      button.primary {
+        background: #76bdf7;
+        color: #081523;
+        border-color: #76bdf7;
+        font-weight: 750;
+      }
+      button.primary.running {
+        background: var(--marker);
+        border-color: var(--marker);
+      }
+      input[type=range] {
+        accent-color: var(--blue);
+        min-width: 80px;
+        width: 100%;
+      }
+      main {
+        max-width: 1500px;
+        margin: auto;
+        padding: 26px clamp(14px,3vw,38px) 40px;
+      }
+      header {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 20px;
+        flex-wrap: wrap;
+        margin-bottom: 22px;
+      }
+      h1 {
+        font-size: clamp(1.875rem,5vw,3rem);
+        letter-spacing: -.055em;
+        margin: 5px 0 4px;
+        line-height: 1.08;
+      }
+      h2,h3,p {
+        margin: 0;
+      }
+      h2 {
+        font-size: 1.25rem;
+        letter-spacing: -.025em;
+      }
+      h3 {
+        font-size: 1rem;
+      }
+      .note {
+        color: var(--muted);
+      }
+      .note {
+        font-size: 0.75rem;
+        line-height: 1.6;
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        min-width: 106px;
+      }
+      .field label,.label {
+        font-size: 0.6875rem;
+        letter-spacing: .075em;
+        text-transform: uppercase;
+        color: var(--muted);
+        font-weight: 650;
+      }
+      .race-grid {
+        display: grid;
+        grid-template-columns: repeat(3,minmax(0,1fr));
+        gap: 12px;
+      }
+      .card {
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        background: var(--panel);
+        overflow: hidden;
+        min-width: 0;
+      }
+      .race-grid>a.card {
+        display: block;
+        color: inherit;
+        text-decoration: none;
+      }
+      .race-grid>a.card:hover {
+        border-color: var(--blue);
+      }
+      .race-grid>a.card:hover h3 {
+        text-decoration: underline;
+      }
+      .card-head {
+        padding: 13px 14px 9px;
+        display: flex;
+        justify-content: space-between;
+        align-items: start;
+        gap: 8px;
+      }
+      .complexity {
+        font-size: 0.6875rem;
+        color: var(--muted);
+        margin-top: 3px;
+      }
+      .status {
+        font: 0.6875rem ui-monospace,monospace;
+        color: var(--muted);
+        white-space: normal;
+        text-align: right;
+      }
+      .status.done {
+        color: var(--green);
+      }
+      .race-grid .status {
+        flex: 0 0 4em;
+        white-space: nowrap;
+      }
+      .race-grid .metric {
+        container-type: inline-size;
+      }
+      .race-grid .metric b {
+        font-size: min(var(--race-metric-size,clamp(.75rem,1.35vw,1.125rem)),calc(100cqw / var(--metric-digits,6) / .65));
+        white-space: nowrap;
+      }
+      .race-grid .card-head>div:first-child {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .plot {
+        display: block;
+        width: 100%;
+        height: clamp(130px,18vh,215px);
+        background: #0e1723;
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(3,minmax(0,1fr));
+        gap: 6px;
+        padding: 11px 12px;
+      }
+      .metric {
+        min-width: 0;
+      }
+      .metric span {
+        display: block;
+        font-size: 0.625rem;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: .04em;
+      }
+      .metric b {
+        font-size: clamp(.75rem,1.35vw,1.125rem);
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -.04em;
+        overflow-wrap: anywhere;
+      }
+      .legend {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        align-items: center;
+        margin: 10px 1px;
+        color: var(--muted);
+        font-size: 0.75rem;
+      }
+      .legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 2px;
+        display: inline-block;
+      }
+      .marker-dot {
+        display: inline-block;
+        width: .8em;
+        height: .6em;
+        background: var(--marker);
+        clip-path: polygon(0 0,100% 0,50% 100%);
+      }
+      .comparison {
+        margin-top: 14px;
+        padding: 15px;
+      }
+      .section-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+      }
+      .trackrow {
+        display: grid;
+        grid-template-columns: 140px 1fr 93px;
+        align-items: center;
+        gap: 12px;
+        margin: 8px 0;
+        font-size: 0.75rem;
+      }
+      .track {
+        height: .75rem;
+        border-radius: 4px;
+        background: #243145;
+      }
+      .track,.trackscale {
+        margin-right: .85rem;
+      }
+      .track-fill {
+        height: 100%;
+        display: flex;
+      }
+      .track-fill i {
+        display: block;
+        height: 100%;
+      }
+      .track-end {
+        position: relative;
+      }
+      .track-end::after {
+        position: absolute;
+        left: 100%;
+        top: 50%;
+        transform: translateY(-50%);
+        line-height: 1;
+      }
+      .track-end.done::after {
+        content: "✓";
+        color: #fff;
+        font-size: .8rem;
+        margin-left: .1rem;
+      }
+      .track-end.running::after {
+        content: "";
+        border-top: .375rem solid transparent;
+        border-bottom: .375rem solid transparent;
+        border-left: .4rem solid var(--write);
+      }
+      .track-end.cutoff::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(135deg,transparent 0 3px,#101926b3 3px 6px);
+      }
+      .track-end.cutoff::after {
+        content: "";
+        width: 2px;
+        height: 100%;
+        background: #fff;
+      }
+      .trackscale {
+        display: flex;
+        justify-content: space-between;
+        gap: 4px;
+        font-variant-numeric: tabular-nums;
+      }
+      .tracknum {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        color: var(--muted);
+      }
+      .tablewrap {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.75rem;
+        white-space: nowrap;
+      }
+      th,td {
+        text-align: left;
+        padding: 9px 10px;
+        border-bottom: 1px solid var(--line);
+      }
+      th {
+        font-size: 0.6875rem;
+        color: var(--muted);
+        font-weight: 650;
+      }
+      tr:last-child td {
+        border: 0;
+      }
+      .complexity-table :is(th,td):nth-child(2) {
+        font-weight: 700;
+        color: var(--text);
+      }
+      .complexity-table tr.current {
+        background: #233e56;
+        color: #d7edff;
+      }
+      .detail-grid {
+        display: grid;
+        grid-template-columns: minmax(0,1.85fr) minmax(min(19rem,40%),1fr);
+        gap: 12px;
+      }
+      .detail-main {
+        padding: 12px;
+      }
+      .detailplot {
+        height: calc(clamp(210px,34vh,340px) + var(--ancestor-space,0px));
+        border-radius: 4px;
+      }
+      .detail-task {
+        display: grid;
+        line-height: 1.55;
+        font-weight: 700;
+        margin-bottom: 10px;
+      }
+      .detail-task>* {
+        grid-area: 1/1;
+        min-width: 0;
+      }
+      .detail-task .task-size {
+        visibility: hidden;
+      }
+      .detail-task strong {
+        color: var(--green);
+        font-weight: inherit;
+      }
+      .detail-side {
+        padding: 12px;
+      }
+      .message {
+        line-height: 1.55;
+        margin: 8px 0;
+        color: var(--muted);
+        font-size: .8125rem;
+      }
+      .pseudocode {
+        background: #0e1723;
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        padding: 7px 0;
+        margin: 12px 0;
+        font: 0.75rem/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;
+      }
+      .code-line {
+        display: flex;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        padding: 2px 6px;
+        gap: 6px;
+        border-left: 3px solid transparent;
+      }
+      .code-line>span:last-child {
+        min-width: 0;
+      }
+      .code-line .ln {
+        flex: none;
+        color: #71849b;
+        min-width: 18px;
+        text-align: right;
+        user-select: none;
+      }
+      .code-line.on {
+        background: #233e56;
+        border-color: var(--blue);
+        color: #fff;
+      }
+      .code-line.caller {
+        background: #1b2b3e;
+        border-color: #40566e;
+      }
+      .code-line.comment {
+        color: var(--muted);
+      }
+      #detailPhase {
+        min-width: calc(7em + 20px);
+        text-align: center;
+        padding: 6px 10px;
+        border-radius: 4px;
+        background: #233e56;
+        color: #90cbff;
+        font-size: .875rem;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .detail-metrics {
+        display: grid;
+        grid-template-columns: repeat(3,minmax(0,1fr));
+        gap: 8px;
+        margin: 12px 0;
+      }
+      .detail-metrics>div {
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        padding: 9px;
+      }
+      .detail-metrics b {
+        font-size: 1.125rem;
+      }
+      .detail-bottom {
+        margin-top: 14px;
+      }
+      .scrub {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin-top: 10px;
+      }
+      .scrub input {
+        flex: 1 1 3rem;
+        min-width: 3rem;
+        width: 0;
+        margin: 0;
+      }
+      .scrub output {
+        flex: none;
+        white-space: nowrap;
+        text-align: right;
+        font: 0.75rem ui-monospace,monospace;
+        color: var(--muted);
+      }
+      .scrub button {
+        flex: none;
+        min-width: 2em;
+        height: 2.1em;
+        padding: 0 .24em;
+        border-radius: 4px;
+        line-height: 1;
+      }
+      .scrub .primary {
+        display: grid;
+        place-items: center;
+        width: 2.1em;
+        padding: 0;
+        border-radius: 50%;
+      }
+      .scrub .primary::before {
+        content: "";
+        width: .9em;
+        height: .9em;
+        background: currentColor;
+        clip-path: polygon(12% 0,100% 50%,12% 100%);
+      }
+      .scrub .primary.running::before {
+        clip-path: none;
+      }
+      .nav-pairs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      .nav-pair {
+        display: flex;
+        gap: 2px;
+      }
+      .nav-pair button {
+        display: grid;
+        place-items: center;
+        width: 2.4em;
+        padding: 0;
+      }
+      .nav-pair:first-child button {
+        width: 2.9em;
+      }
+      .detail-main[data-view="overview"] :is(#detailPrevTask,#detailNextTask),.detail-main[data-view="steps"] :is(#detailPrev,#detailNext) {
+        border-color: var(--blue);
+      }
+      .detail-heading,.view-switch {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+      }
+      .detail-heading {
+        gap: 8px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        margin-left: auto;
+      }
+      .view-switch button {
+        padding: 5px 9px;
+      }
+      .view-switch button.selected {
+        background: #233e56;
+        border-color: var(--blue);
+        color: var(--text);
+      }
+      .detail-main[data-view="overview"] .message {
+        min-height: 1lh;
+      }
+      .nav-pair svg {
+        width: 1.5em;
+        height: 1.3em;
+      }
+      .race-grid+.scrub {
+        margin-top: 8px;
+      }
+      .aux {
+        background: #0e1723;
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        margin-top: 10px;
+        padding: 10px;
+      }
+      .aux:empty {
+        display: none;
+      }
+      .aux h3 {
+        font-size: 0.75rem;
+        color: var(--muted);
+        margin-bottom: 8px;
+      }
+      .cells {
+        display: flex;
+        gap: 4px;
+        flex-wrap: wrap;
+      }
+      .cell {
+        display: grid;
+        place-items: center;
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        min-width: 29px;
+        min-height: 29px;
+        padding: 4px;
+        color: #fff;
+        font: 0.75rem ui-monospace,monospace;
+        background: #1a2a3e;
+      }
+      .cell.in-range {
+        background: #25445e;
+      }
+      .cell.hot {
+        border-color: var(--compare);
+      }
+      .cell.index {
+        color: var(--index);
+      }
+      .cell.dim {
+        color: #6d7c91;
+      }
+      .heap-svg {
+        width: 100%;
+        display: block;
+      }
+      .desc {
+        line-height: 1.65;
+        color: var(--muted);
+        margin: 10px 0;
+      }
+      .hidden,[hidden] {
+        display: none!important;
+      }
+      .foot {
+        margin-top: 16px;
+      }
+      .foot:empty {
+        display: none;
+      }
+      .kbd {
+        font: 0.6875rem ui-monospace,monospace;
+        border: 1px solid var(--line);
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      @media(max-width:960px) {
+        .race-grid {
+          grid-template-columns: repeat(2,minmax(0,1fr));
+        }
+      }
+      @media(max-width:700px) {
+        .detail-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media(max-width:560px) {
+        .race-grid {
+          grid-template-columns: 1fr;
+        }
+        .plot {
+          height: calc(160px + var(--ancestor-space,0px));
+        }
+        .metric b {
+          font-size: 1.0625rem;
+        }
+        .race-grid {
+          --race-metric-size: 1.0625rem;
+        }
+        .trackrow {
+          grid-template-columns: 105px 1fr 74px;
+          gap: 6px;
+        }
+        .field {
+          min-width: 90px;
+          flex: 1;
+        }
+        .detail-main,.detail-side {
+          padding: 12px;
+        }
+        .detail-metrics>div {
+          padding: 6px;
+        }
+        .detail-metrics b {
+          font-size: 0.9375rem;
+        }
+        main {
+          padding-top: 20px;
+        }
+      }
+      @media(prefers-reduced-motion:reduce) {
+        * {
+          transition: none!important;
+        }
+      }
+      .settings {
+        border: 1px solid var(--line);
+        background: var(--panel);
+        border-radius: 4px;
+        padding: 10px;
+        margin-top: 14px;
+      }
+      .settings-bar,.experiment-fields,.preset-fields {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .settings-bar label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .settings-bar select {
+        max-width: 100%;
+        min-width: 0;
+      }
+      .settings-bar button,.settings-bar select {
+        padding: 6px 9px;
+      }
+      .settings-bar .regenerate {
+        display: inline-flex;
+        align-items: center;
+        gap: .3em;
+        background: none;
+        border-color: transparent;
+        color: var(--muted);
+      }
+      .regenerate svg {
+        width: 1em;
+        height: 1em;
+      }
+      #raceShuffle {
+        margin-right: 12px;
+      }
+      .settings-bar .regenerate:hover {
+        color: var(--text);
+        text-decoration: underline;
+      }
+      .preset-fields {
+        margin-left: auto;
+        justify-content: flex-end;
+      }
+      .settings-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit,minmax(min(100%,15rem),1fr));
+        gap: 12px;
+        margin-top: 12px;
+      }
+      .settings-grid>div {
+        display: grid;
+        align-content: start;
+        gap: 9px;
+      }
+      .field select {
+        max-width: 100%;
+        min-width: 0;
+      }
+      .settings a {
+        color: var(--blue);
+      }
+      #algorithmDetails {
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid var(--line);
+      }
+      #algorithmDetails>.note {
+        text-align: right;
+      }
+      .observation {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+      }
+      .menu-controls {
+        display: flex;
+        flex: 0 1 auto;
+        gap: 6px;
+        min-width: 0;
+        max-width: 100%;
+        align-items: center;
+      }
+      .menu-controls select {
+        min-width: 0;
+        max-width: 100%;
+        font-size: 1rem;
+        font-weight: 700;
+        background: #20364b;
+        border: 2px solid #76bdf7;
+        color: #fff;
+      }
+      .observation button {
+        flex: none;
+      }
+      .playback-fields {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        justify-content: flex-end;
+        align-items: center;
+        margin-left: auto;
+        min-width: 0;
+        max-width: 100%;
+      }
+      .playback-fields select {
+        min-width: 0;
+        max-width: 100%;
+      }
+      #operationPanel {
+        margin-bottom: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1>ソートのアルゴリズム</h1>
+        </div>
+      </header>
+      <nav class="observation">
+        <div class="menu-controls">
+          <select id="observation"></select>
+          <button id="observationPrev" title="前の観察">←</button>
+          <button id="observationNext" title="次の観察">→</button>
+        </div>
+        <div class="playback-fields" id="raceToolbar"></div>
+        <div class="playback-fields" id="detailToolbar" hidden></div>
+      </nav>
+      <section id="raceView">
+        <p class="desc" id="observationDesc"></p>
+        <div id="raceGrid" class="race-grid"></div>
+        <div class="scrub" id="raceNavigation"></div>
+        <div class="legend">
+          <span class="bar-keys"></span>
+        </div>
+        <section class="card comparison" id="operationPanel">
+          <div class="section-head">
+            <h2>操作数</h2>
+            <div class="legend" style="margin:0">
+              <span><i class="dot" style="background:var(--compare)"></i>比較</span>
+              <span><i class="dot" style="background:var(--write)"></i>書き込み</span>
+            </div>
+          </div>
+          <div id="raceTracks"></div>
+          <div class="trackrow note">
+            <span></span>
+            <div class="trackscale">
+              <span>0</span>
+              <span id="raceScale">1,000</span>
+            </div>
+            <span></span>
+          </div>
+        </section>
+        <section class="card comparison" id="complexityPanel">
+          <div class="section-head">
+            <h2>計算量オーダー</h2>
+          </div>
+          <div class="tablewrap">
+            <table class="complexity-table">
+              <thead>
+                <tr>
+                  <th>アルゴリズム</th>
+                  <th>平均</th>
+                  <th>最悪</th>
+                  <th>追加領域（最悪）</th>
+                  <th>安定性</th>
+                </tr>
+              </thead>
+              <tbody id="complexityRows"></tbody>
+            </table>
+          </div>
+          <p class="note foot">※ アルゴリズム設定によって変わります。</p>
+        </section>
+      </section>
+      <section id="detailView" hidden>
+        <div class="detail-grid">
+          <section class="card detail-main" data-view="overview">
+            <div class="section-head">
+              <h2 id="detailTitle"></h2>
+              <div class="detail-heading">
+                <strong id="detailPhase" hidden></strong>
+                <div class="view-switch">
+                  <button id="overviewMode" class="selected">概略</button>
+                  <button id="stepsMode">詳細</button>
+                </div>
+              </div>
+            </div>
+            <div id="detailTask" class="detail-task">
+              <div><span id="taskText"></span><strong id="taskEnd"></strong></div>
+            </div>
+            <canvas id="detailCanvas" class="plot detailplot" aria-label="現在の配列"></canvas>
+            <div class="scrub" id="detailNavigation"></div>
+            <div class="legend">
+              <span class="bar-keys detail-keys"></span>
+              <span><i class="dot" style="background:var(--ordered)"></i>区間内で整列済み</span>
+              <span><i class="dot" style="background:var(--dim)"></i>処理範囲外</span>
+            </div>
+            <div class="message" id="detailMessage"></div>
+            <div id="detailAux" class="aux"></div>
+            <div class="detail-metrics" id="detailMetrics"></div>
+            <p class="note detail-bottom">キー操作：<span class="kbd">Space</span> 開始・停止、<span class="kbd">←</span> / <span class="kbd">→</span> <span id="detailKeyUnit">区切り</span>移動。</p>
+          </section>
+          <aside class="card detail-side">
+            <h2>アルゴリズム</h2>
+            <p id="detailDesc" class="desc"></p>
+            <div id="detailCode" class="pseudocode"></div>
+            <p id="detailTip" class="note foot"></p>
+          </aside>
+        </div>
+      </section>
+      <section class="settings" id="algorithmSettings">
+        <div class="settings-bar">
+          <div class="experiment-fields" id="raceSettings">
+            <label>
+              <span>初期配列</span>
+              <select id="racePattern">
+                <option value="random">ランダム</option>
+                <option value="reverse">逆順</option>
+                <option value="nearly">ほぼ整列済み</option>
+                <option value="sorted">整列済み</option>
+                <option value="few">重複多数</option>
+                <option value="organ">山型</option>
+              </select>
+            </label>
+            <button class="regenerate" id="raceShuffle">再生成</button>
+            <label>
+              <span>終了条件</span>
+              <select id="raceEnd">
+                <option value="all">全方式完了</option>
+                <option value="limit">600,000操作</option>
+                <option value="fast">高速3方式完了</option>
+              </select>
+            </label>
+          </div>
+          <div class="experiment-fields" id="detailSettings" hidden>
+            <label>
+              <span>初期配列</span>
+              <select id="detailPattern">
+                <option value="random">ランダム</option>
+                <option value="reverse">逆順</option>
+                <option value="nearly">ほぼ整列済み</option>
+                <option value="sorted">整列済み</option>
+                <option value="few">重複多数</option>
+                <option value="organ">山型</option>
+              </select>
+            </label>
+            <button class="regenerate" id="detailShuffle">再生成</button>
+          </div>
+          <div class="preset-fields">
+            <label>
+              <span>アルゴリズム設定</span>
+              <select id="algorithmPreset">
+                <option value="simple">シンプル</option>
+                <option value="improved">工夫</option>
+                <option value="textbook">教科書</option>
+                <option value="custom">カスタム</option>
+              </select>
+            </label>
+            <button id="algorithmToggle">設定詳細 ▾</button>
+          </div>
+        </div>
+        <div id="algorithmDetails" hidden>
+          <p class="note">「教科書」は『<a href="https://yutaka-watanobe.github.io/star-aida/books/">アルゴリズムビジュアル大事典</a>』を参考にした設定です。</p>
+          <div class="settings-grid">
+            <div>
+              <h3>バブルソート</h3>
+              <div class="field">
+                <label for="bubbleDirection">走査方向</label>
+                <select id="bubbleDirection">
+                  <option value="forward">左から右（最大値を確定）</option>
+                  <option value="backward">右から左（最小値を確定）</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="bubbleEarly">早期終了</label>
+                <select id="bubbleEarly">
+                  <option value="yes">あり</option>
+                  <option value="no">なし</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="bubbleRange">走査範囲</label>
+                <select id="bubbleRange">
+                  <option value="fixed">1要素ずつ縮小</option>
+                  <option value="last">最後の交換位置で縮小</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <h3>挿入ソート</h3>
+              <div class="field">
+                <label for="insertionSearch">挿入位置の探索</label>
+                <select id="insertionSearch">
+                  <option value="linear">線形探索</option>
+                  <option value="binary">二分探索</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <h3>クイックソート</h3>
+              <div class="field">
+                <label for="quickPivot">基準値</label>
+                <select id="quickPivot">
+                  <option value="median">3要素の中央値</option>
+                  <option value="last">末尾の要素</option>
+                  <option value="middle">中央の要素</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="quickOrder">区間の処理順</label>
+                <select id="quickOrder">
+                  <option value="small">小さい区間を優先</option>
+                  <option value="left">左区間を優先</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="quickPartition">分割方式</label>
+                <select id="quickPartition">
+                  <option value="two">2分割</option>
+                  <option value="three">3分割</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <h3>マージソート</h3>
+              <div class="field">
+                <label for="mergeBuffer">補助配列の方式</label>
+                <select id="mergeBuffer">
+                  <option value="normal">左右とも順方向</option>
+                  <option value="reverse">右半分を反転（両端から併合）</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="mergeSkip">整列済み区間の併合省略</label>
+                <select id="mergeSkip">
+                  <option value="no">なし</option>
+                  <option value="yes">あり</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script>
+'use strict';
+const $ = id => document.getElementById(id), fmt = n => n.toLocaleString('en-US'), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const theme = getComputedStyle(document.documentElement);
+const COLORS = Object.fromEntries(['base', 'compare', 'write', 'special', 'ordered', 'final', 'dim', 'index', 'marker'].map(key => [key, theme.getPropertyValue('--' + key).trim()]));
+const barKeys = [['compare', '比較'], ['write', '書き込み'], ['special', '基準値・候補値'], ['final', '位置確定']];
+for (const el of document.querySelectorAll('.bar-keys'))
+  el.outerHTML = barKeys.map(([key, label]) => `<span>${key === 'special' && el.classList.contains('detail-keys') ? '<i class="marker-dot"></i>' : `<i class="dot" style="background:var(--${key})"></i>`}${label}</span>`).join('');
+const META = [
+  {
+    id: 'bubble',
+    intro: '隣り合う要素を比較・交換し、端から順に位置を確定させます。',
+    name: 'バブルソート',
+    avg: 'O(n²)',
+    worst: 'O(n²)',
+    space: 'O(1)',
+    stable: '安定',
+    tip: '',
+    code: [
+      'end を n-1 から 1 まで減らしてループ',
+      '  swapped = false',
+      '  j を 0 から end-1 まで増やしてループ',
+      '    A[j] と A[j+1] を比較',
+      '    A[j] > A[j+1] なら交換; swapped = true',
+      '  end の位置を確定',
+      '  交換がなければ終了'
+    ]
+  },
+  {
+    id: 'selection',
+    intro: '未整列の部分から最小値を探し、先頭から順に配置します。',
+    name: '選択ソート',
+    avg: 'O(n²)',
+    worst: 'O(n²)',
+    space: 'O(1)',
+    stable: '不安定',
+    desc: '未整列部分を走査して最小値を探し、その要素を未整列部分の先頭と交換します。',
+    tip: '比較回数に対して交換回数が少ないのが特徴です。',
+    code: [
+      'i を 0 から n-2 まで増やしてループ',
+      '  min = i',
+      '  j を i+1 から n-1 まで増やしてループ',
+      '    A[j] と A[min] を比較',
+      '    A[j] < A[min] なら min = j',
+      '  min != i なら A[i] と A[min] を交換',
+      '  i の位置を確定'
+    ]
+  },
+  {
+    id: 'insertion',
+    intro: '整列済みの部分に、新しい要素を適切な位置に挿入していきます。',
+    name: '挿入ソート',
+    avg: 'O(n²)',
+    worst: 'O(n²)',
+    space: 'O(1)',
+    stable: '安定',
+    desc: '次の挿入値を一時変数に退避します。左側の整列済み部分で挿入値より大きい要素を1つずつ右にずらし、空いた位置に挿入値を戻します。',
+    tip: 'ほぼ整列済みの配列では効率よく動作します。',
+    code: [
+      'i を 1 から n-1 まで増やしてループ',
+      '  key = A[i]; j = i-1',
+      '  j >= 0 の間ループ',
+      '    A[j] と key を比較',
+      '    A[j] <= key ならループを抜ける',
+      '    A[j+1] = A[j]; j--',
+      '  A[j+1] = key',
+      '  左側の整列済み範囲を拡張'
+    ]
+  },
+  {
+    id: 'quick',
+    intro: '基準値によって配列を分割し、各部分を再帰的に整列します。',
+    name: 'クイックソート',
+    avg: 'O(n log n)',
+    worst: 'O(n²)',
+    space: 'O(log n)',
+    stable: '不安定',
+    desc: '基準値（ピボット）を選び、区間の末尾に移します。基準値未満と基準値以上の2群に分割し、基準値を確定位置に置きます。左右の区間について同じ処理を繰り返します。',
+    tip: '分割が偏ると効率が悪くなります。',
+    code: [
+      'stack が空でない間ループ',
+      '  基準値を選択（末尾 / 中央 / 3値の中央値）',
+      '  基準値を hi に移動; boundary = lo',
+      '  j を lo から hi-1 まで増やしてループ',
+      '    A[j] と基準値を比較',
+      '    A[j] < 基準値 なら境界と交換; boundary++',
+      '  A[boundary] と A[hi] を交換',
+      '  left = [lo, boundary-1]; right = [boundary+1, hi]'
+    ]
+  },
+  {
+    id: 'merge',
+    intro: '配列を再帰的に分割し、整列しながら併合します。',
+    name: 'マージソート',
+    avg: 'O(n log n)',
+    worst: 'O(n log n)',
+    space: 'O(n)',
+    stable: '安定',
+    desc: '区間を再帰的に2分割します。左右が整列したら補助配列にコピーし、それぞれの先頭を比較しながら元の配列に併合します。',
+    tip: '',
+    code: [
+      'sort(lo, hi): lo >= hi なら戻る',
+      '  mid = floor((lo + hi) / 2)',
+      '  sort(lo, mid); sort(mid+1, hi)',
+      '  A[lo..hi] を補助配列にコピー',
+      '  左右の区間に要素が残っている間ループ',
+      '    左右の先頭の値を比較',
+      '    小さい方（同値なら左）を A に書き込む',
+      '  残りの要素を A にコピー',
+      '  区間の整列完了'
+    ]
+  },
+  {
+    id: 'heap',
+    intro: 'ヒープと呼ばれる二分木を使い、最大値を繰り返し取り出して順に配置します。',
+    name: 'ヒープソート',
+    avg: 'O(n log n)',
+    worst: 'O(n log n)',
+    space: 'O(1)',
+    stable: '不安定',
+    desc: '親が子以上の値を持つ最大ヒープを構築します。根をヒープの末尾と交換し、ヒープを縮小してから、新しい根を下方へ移動させてヒープ条件を回復します。',
+    tip: 'ヒープの構築は O(n)、最大値を繰り返し取り出す処理は O(n log n) です。',
+    code: [
+      'root を floor(n/2)-1 から 0 まで減らしてループ',
+      '  siftDown(root, n)',
+      'end を n-1 から 1 まで減らしてループ',
+      '  A[0] と A[end] を交換; ヒープを縮小',
+      '  siftDown(0, end)',
+      'siftDown(root, size):',
+      '  root に子がある間ループ',
+      '    左右の子を比較し、大きい方を選択',
+      '    親と大きい方の子を比較',
+      '    親の値 >= 子の値 なら終了',
+      '    親と子を交換; root を交換先の添字に更新'
+    ]
+  }
+];
+const byId = Object.fromEntries(META.map(m => [m.id, m]));
+const algorithmDefaults = {
+  bubbleDirection: 'forward',
+  bubbleEarly: 'no',
+  bubbleRange: 'fixed',
+  insertionSearch: 'linear',
+  quickPivot: 'last',
+  quickOrder: 'left',
+  quickPartition: 'two',
+  mergeBuffer: 'normal',
+  mergeSkip: 'no'
+};
+const improvedOptions = {
+  ...algorithmDefaults,
+  bubbleEarly: 'yes',
+  bubbleRange: 'last',
+  insertionSearch: 'binary',
+  quickPivot: 'median',
+  quickOrder: 'small',
+  quickPartition: 'three',
+  mergeSkip: 'yes'
+};
+const bookOptions = { ...algorithmDefaults, bubbleDirection: 'backward', mergeBuffer: 'reverse' };
+const algorithmPresets = [['simple', algorithmDefaults], ['improved', improvedOptions], ['textbook', bookOptions]];
+let customOptions = null, customSelected = false;
+const raceDefaults = { raceSize: '1024', racePattern: 'random', raceSpeed: '5', raceEnd: 'all' };
+const detailDefaults = { detailSize: '24', detailPattern: 'random', detailSpeed: '2', overviewSpeed: '2' };
+const observations = [
+  ['速さの比較', 'アルゴリズムによる計算量の違いを観察します。', { raceSize: '128', raceSpeed: '3' }, null, 'compare'],
+  ['速さの比較（大規模）', '要素数を増やすと、アルゴリズム間の差が広がります。', { raceSize: '2048', raceSpeed: '7' }, null, 'compare-large'],
+  ['遅いソート法の観察', 'バブルソート、選択ソート、挿入ソートの動作を観察します。', {}, null, 'slow'],
+  ['速いソート法の観察', 'クイックソート、マージソート、ヒープソートの動作を観察します。', { raceSize: '8192', raceSpeed: '4', raceEnd: 'fast' }, null, 'fast'],
+  ['ほぼ整列済み', '初期配列がほぼ整列済みの場合には、どのアルゴリズムが有利でしょうか。', { racePattern: 'nearly', raceSize: '128', raceSpeed: '3' }, null, 'nearly-sorted'],
+  ['逆順', '初期配列が完全に逆順という極端な場合です。一般の場合どどう順位が変わるでしょうか。', { racePattern: 'reverse' }, null, 'reverse'],
+  ['整列済み', '初期配列がすでに整列済みの場合です。アルゴリズム設定の「シンプル」と「工夫」を切り替え、操作数の変化を比較してみましょう。', { racePattern: 'sorted' }, null, 'sorted'],
+  ['重複多数', '同じ値を持つ要素が多数ある場合を観察します。アルゴリズム設定の「シンプル」と「工夫」を切り替え、特にクイックソートの違いに注目してください。', { racePattern: 'few' }, null, 'duplicates'],
+  ...META.map(m => [m.name, m.intro, null, m.id])
+];
+const menuKey = ([, , , id, key]) => id || key;
+const matchingPreset = values => algorithmPresets.find(([, preset]) => Object.keys(preset).every(k => values[k] === preset[k]));
+function menuFragment(menu, values) {
+  const preset = customSelected ? null : matchingPreset(values), params = new URLSearchParams({ v: '1', menu, preset: preset ? preset[0] : 'custom' });
+  if (!preset)
+    for (const [id, value] of Object.entries(values))
+      params.set(id, value);
+  return '#' + params;
+}
+function optionsFromFragment(params) {
+  // Missing or unknown versions use the same best-effort parsing of known fields.
+  const values = { ...(algorithmPresets.find(p => p[0] === params.get('preset'))?.[1] || algorithmDefaults) };
+  for (const id of Object.keys(values)) {
+    const value = params.get(id);
+    if (Array.from($(id).options).some(o => o.value === value))
+      values[id] = value;
+  }
+  return values;
+}
+const readOptions = () => Object.fromEntries(Object.keys(algorithmDefaults).map(id => [id, $(id).value]));
+function setFields(values) {
+  for (const [id, value] of Object.entries(values))
+    $(id).value = value;
+}
+function metadata(id, o) {
+  const m = byId[id], v = { ...m, code: m.code.slice() };
+  if (id === 'bubble') {
+    const back = o.bubbleDirection === 'backward', early = o.bubbleEarly === 'yes';
+    v.desc = `隣り合う要素を比較し、逆順なら交換します。${back ? '右から左へ走査し、最小値を先頭に' : '左から右へ走査し、最大値を末尾に'}確定します。${early ? '交換のない走査で終了します。' : ''}`;
+    v.code = [
+      'pass を 0 から n-2 まで増やしてループ',
+      early ? '  swapped = false' : '  未整列範囲を設定',
+      back ? '  j を n-2 から pass まで減らしてループ' : '  j を 0 から n-2-pass まで増やしてループ',
+      m.code[3],
+      early ? m.code[4] : '    A[j] > A[j+1] なら交換',
+      back ? '  pass の位置を確定' : '  n-1-pass の位置を確定',
+      early ? m.code[6] : '  次の走査へ'
+    ];
+    if (o.bubbleRange === 'last') {
+      v.desc += ' 最後に交換した位置を利用して次の走査範囲を縮めます。';
+      if (!early)
+        v.desc += ' 交換がない場合は1要素ずつ縮めます。';
+      v.code[0] = '未整列範囲に2要素以上ある間ループ';
+      v.code[1] = '  最後の交換位置を未設定にする';
+      v.code[2] = back ? '  未整列範囲を右から左へ走査するループ' : '  未整列範囲を左から右へ走査するループ';
+      v.code[4] = '    逆順なら交換し、交換位置を記録';
+      v.code[5] = '  最後の交換位置まで範囲を縮小（交換なしなら1要素）';
+    }
+  } else if (id === 'insertion' && o.insertionSearch === 'binary') {
+    v.desc = '左側の整列済み区間で二分探索を行い、挿入位置を決めます。挿入位置までの要素を右にずらして、退避した値を戻します。';
+    v.tip = '二分探索で比較回数を減らせますが、要素の移動回数は減りません。';
+    v.code = [
+      'i を 1 から n-1 まで増やしてループ',
+      '  key = A[i]; lo = 0; hi = i',
+      '  lo < hi の間ループ：mid = floor((lo + hi) / 2)',
+      '    A[mid] と key を比較',
+      '    A[mid] <= key なら lo = mid+1、他は hi = mid',
+      '  A[lo..i-1] を右に1つずらす',
+      '  A[lo] = key',
+      '  左側の整列済み範囲を拡張'
+    ];
+  } else if (id === 'quick') {
+    const left = o.quickOrder === 'left';
+    v.space = left ? 'O(n)' : 'O(log n)';
+    v.code[1] = '  基準値を選択（' + ({ last: '末尾', middle: '中央', median: '3値の中央値' })[o.quickPivot] + '）';
+    if (o.quickPartition === 'three') {
+      v.desc = '基準値未満、基準値と等しい、基準値より大きい3区間に分割し、等しい要素の位置をまとめて確定します。残りの2区間を繰り返し処理します。';
+      v.tip += ' 同値の要素が多い場合に有効です。';
+      v.code.splice(2, 6, '  lt = lo; j = lo; gt = hi', '  j <= gt の間ループ', '    A[j] と基準値を比較', '    未満なら A[lt] と交換; lt++; j++', '    超過なら A[gt] と交換; gt--、同値なら j++', '  left = [lo, lt-1]; right = [gt+1, hi]');
+    }
+    v.code.splice(0, 1, 'stack = 空のスタック', 'stack.push([0, n-1])', 'stack が空でない間ループ', '  [lo, hi] = stack.pop()', '  lo == hi なら位置を確定して次の区間へ');
+    v.code.push('  空でなければ' + (left ? 'right' : '大きい区間（同じ長さなら left）') + 'を stack.push()', '  空でなければ' + (left ? 'left' : '小さい区間（同じ長さなら right）') + 'を stack.push()');
+  } else if (id === 'merge' && o.mergeBuffer === 'reverse') {
+    v.stable = '不安定';
+    v.desc = '区間を再帰的に2分割します。補助配列に左半分を順方向、右半分を逆方向にコピーし、両端から小さい値を取り出して併合します。';
+    v.tip = '併合の際、同値要素の順序逆転が起き得ます（左半分を使い切り、右半分の残りがすべて同値の場合）。したがって、不安定ソートです。';
+    v.code[3] = '  左半分を順方向、右半分を逆方向にコピー';
+    v.code[4] = '  i = lo; j = hi; k を lo から hi まで増やしてループ';
+    v.code[5] = '    buffer[i] と buffer[j] を比較';
+    v.code[6] = '    小さい方を A[k] に書き込み i++ または j--';
+    v.code[7] = '  すべての位置への書き込み完了';
+  }
+  if (id === 'merge' && o.mergeSkip === 'yes') {
+    v.desc += ' 左区間の最大値が右区間の最小値以下なら併合を省略します。';
+    v.code.splice(3, 0, '  A[mid] <= A[mid+1] なら併合を省略');
+  }
+  return v;
+}
+function updateComplexity() {
+  const o = readOptions();
+  $('complexityRows').innerHTML = META.map(({ id }) => {
+    const m = metadata(id, o);
+    return `<tr${mode === 'detail' && id === detail.algorithm ? ' class="current"' : ''}><td>${m.name}</td><td>${m.avg}</td><td>${m.worst}</td><td>${m.space}${id === 'quick' ? '※' : ''}</td><td>${m.stable}${id === 'merge' ? '※' : ''}</td></tr>`;
+  }).join('');
+}
+function rng(seed) {
+  return () => {
+    seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function newSeed() {
+  return Math.floor(Math.random() * 4294967296) >>> 0;
+}
+function makeInput(n, pattern, seed) {
+  let a = Array.from({ length: n }, (_, i) => i + 1), r = rng(seed);
+  if (pattern === 'reverse')
+    a.reverse();
+  else if (pattern === 'random' || pattern === 'few') {
+    for (let i = n - 1; i > 0; i--) {
+      let j = Math.floor(r() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    if (pattern === 'few') {
+      let k = Math.min(8, Math.max(3, Math.floor(n / 3)));
+      a = a.map(v => Math.ceil(Math.ceil(v * k / n) * n / k));
+    }
+  } else if (pattern === 'nearly' && n > 1) {
+    const tail = [], count = Math.max(1, Math.floor(n / 32));
+    for (let k = 0; k < count; k++)
+      tail.push(a.splice(Math.floor(r() * a.length), 1)[0]);
+    a = a.concat(tail);
+  } else if (pattern === 'organ') {
+    a = a.filter(v => v % 2 === 1).concat(a.filter(v => v % 2 === 0).reverse());
+  }
+  return a;
+}
+function makeState(input, id, options, detail = false) {
+  const a = input.slice(), n = a.length;
+  return {
+    a,
+    n,
+    id,
+    options,
+    detail,
+    final: new Uint8Array(n),
+    comp: 0,
+    writes: 0,
+    credit: 0,
+    done: false,
+    mark: [],
+    special: [],
+    ordered: null,
+    range: null,
+    pending: null,
+    buffer: null,
+    heapSize: null,
+    hole: null,
+    key: null,
+    stack: detail && id === 'quick' ? [] : null,
+    phase: 'Ready',
+    message: '初期配列',
+    line: -1
+  };
+}
+function evt(s, phase, line, message, mark = [], special = [], cost = 0) {
+  s.phase = phase;
+  s.line = line;
+  s.message = s.detail ? message : '';
+  s.mark = mark;
+  s.special = special;
+  return cost;
+}
+function* note(s, phase, line, msg, mark = [], special = []) {
+  if (s.detail)
+    yield evt(s, phase, line, msg, mark, special);
+}
+function* cmp(s, line, i, j, x, y, msg, special = []) {
+  s.comp++;
+  yield evt(s, 'Compare', line, msg || `${x} と ${y} を比較します。`, [i, j].filter(v => v >= 0), special, 1);
+  return x - y;
+}
+function* swap(s, line, i, j, msg, special = []) {
+  if (i === j)
+    return;
+  let a = s.a, x = a[i], y = a[j];
+  a[i] = y;
+  a[j] = x;
+  s.writes += 2;
+  yield evt(s, 'Swap', line, msg || `A[${i}] = ${x} と A[${j}] = ${y} を交換します。`, [i, j], special, 2);
+}
+function* write(s, line, i, v, msg, special = [], buffer = false) {
+  if (buffer)
+    s.buffer[i] = v;
+  else
+    s.a[i] = v;
+  s.writes++;
+  yield evt(s, buffer ? 'Buffer write' : 'Write', line, msg || `A[${i}] に ${v} を書き込みます。`, [i], special, 1);
+}
+function* bubble(s) {
+  const a = s.a, back = s.options.bubbleDirection === 'backward', last = s.options.bubbleRange === 'last';
+  let lo = 0, hi = s.n - 1;
+  while (lo < hi) {
+    let changed = false, position = back ? lo : hi - 1;
+    s.range = [lo, hi];
+    yield* note(s, 'New pass', 1, `添字 ${back ? hi : lo} から ${back ? lo : hi} まで走査します。`);
+    for (let j = back ? hi - 1 : lo; back ? j >= lo : j < hi; j += back ? -1 : 1) {
+      if ((yield* cmp(s, 3, j, j + 1, a[j], a[j + 1])) > 0) {
+        changed = true;
+        position = j;
+        yield* swap(s, 4, j, j + 1);
+      }
+    }
+    let fixed = back ? lo : hi;
+    if (last && changed) {
+      const next = back ? position + 1 : position;
+      if (back)
+        s.final.fill(1, lo, next);
+      else
+        s.final.fill(1, next + 1, hi + 1);
+      yield* note(s, 'Final position', 5, `最後の交換位置から、添字 ${back ? lo : next + 1} から ${back ? next - 1 : hi} までの最終位置が確定しました。`);
+      if (back)
+        lo = next;
+      else
+        hi = next;
+    }
+    else {
+      s.final[fixed] = 1;
+      yield* note(s, 'Final position', 5, `A[${fixed}] = ${a[fixed]} の最終位置が確定しました。`, [fixed]);
+      if (back)
+        lo++;
+      else
+        hi--;
+    }
+    if (s.options.bubbleEarly === 'yes' && !changed) {
+      s.final.fill(1);
+      yield* note(s, 'Early exit', 6, 'この走査では交換がありませんでした。配列全体が整列済みです。');
+      break;
+    }
+  }
+}
+function* selection(s) {
+  let a = s.a;
+  for (let i = 0; i < s.n - 1; i++) {
+    let min = i;
+    s.range = [i, s.n - 1];
+    yield* note(s, 'New minimum', 1, `A[${i}] = ${a[i]} を最小値候補とします。`, [], [min]);
+    for (let j = i + 1; j < s.n; j++) {
+      if ((yield* cmp(s, 3, j, min, a[j], a[min], undefined, [min])) < 0) {
+        min = j;
+        yield* note(s, 'New minimum', 4, `新しい最小値候補：A[${min}] = ${a[min]}。`, [], [min]);
+      }
+    }
+    yield* swap(s, 5, i, min, undefined, [s.detail ? i : min]);
+    s.final[i] = 1;
+    yield* note(s, 'Final position', 6, `A[${i}] = ${a[i]} の位置が確定しました。`, [i]);
+  }
+}
+function* insertion(s) {
+  let a = s.a;
+  s.ordered = [0, 0];
+  for (let i = 1; i < s.n; i++) {
+    let key = a[i], j = i - 1;
+    s.key = key;
+    s.hole = i;
+    s.range = [0, i];
+    yield* note(s, 'Hold key', 1, `A[${i}] の値 ${key} を一時変数に退避します。`, [], [i]);
+    if (s.options.insertionSearch === 'binary') {
+      let lo = 0, hi = i;
+      while (lo < hi) {
+        let mid = Math.floor((lo + hi) / 2);
+        let d = yield* cmp(s, 3, mid, -1, a[mid], key, `A[${mid}] = ${a[mid]} と挿入値 ${key} を比較します。探索範囲は添字 ${lo} 以上 ${hi} 未満です。`, [s.hole]);
+        if (d <= 0)
+          lo = mid + 1;
+        else
+          hi = mid;
+        yield* note(s, 'Advance boundary', 4, `探索範囲を添字 ${lo} 以上 ${hi} 未満に縮めます。`, [], [s.hole]);
+      }
+      yield* note(s, 'Found insertion point', 4, `挿入位置は添字 ${lo} です。`, [lo], [s.hole]);
+      while (j >= lo) {
+        s.hole = j;
+        yield* write(s, 5, j + 1, a[j], `値 ${a[j]} を A[${j}] から A[${j + 1}] に移します。`, [j]);
+        j--;
+      }
+    } else
+      while (j >= 0) {
+        let d = yield* cmp(s, 3, j, -1, a[j], key, `A[${j}] = ${a[j]} と退避した挿入値 ${key} を比較します。`, [s.hole]);
+        if (d <= 0) {
+          yield* note(s, 'Found insertion point', 4, `${a[j]} ≤ ${key} なので、挿入位置は添字 ${j} の直後です。`, [j], [s.hole]);
+          break;
+        }
+        s.hole = j;
+        yield* write(s, 5, j + 1, a[j], `値 ${a[j]} を A[${j}] から A[${j + 1}] に移し、空き位置を左へずらします。`, [j]);
+        j--;
+      }
+    s.hole = null;
+    yield* write(s, 6, j + 1, key, `退避した挿入値 ${key} を A[${j + 1}] に戻します。`);
+    s.key = null;
+    s.ordered = [0, i];
+    yield* note(s, 'Ordered prefix', 7, `添字 0 から ${i} までの区間が整列しました。`);
+  }
+}
+function* quick(s) {
+  let a = s.a, stack = [], paths = s.detail ? [] : null;
+  const syncPending = () => {
+    if (s.detail)
+      s.pending = stack.map((range, i) => ({ range: range.slice(), ancestors: paths[i].map(x => x.slice()) }));
+  };
+  function* push(r, line) {
+    if (r[0] > r[1])
+      return;
+    stack.push(r);
+    if (s.detail) {
+      paths.push(line === 1 ? [] : [...s.ancestors, s.range]);
+      s.stack = stack.slice();
+      syncPending();
+      yield* note(s, 'Stack push', line, `区間 [${r[0]}, ${r[1]}] をスタックに追加します。`);
+    }
+  }
+  yield* push([0, s.n - 1], 1);
+  while (stack.length) {
+    let [lo, hi] = stack.pop();
+    if (s.detail) {
+      s.ancestors = paths.pop();
+      s.stack = stack.slice();
+      syncPending();
+    }
+    s.range = [lo, hi];
+    s.ordered = null;
+    yield* note(s, 'Stack pop', 3, `区間 [${lo}, ${hi}] をスタックから取り出します。`);
+    if (lo === hi) {
+      s.final[lo] = 1;
+      yield* note(s, 'Single element', 4, `添字 ${lo} の要素は最終位置にあります。`, [lo]);
+      continue;
+    }
+    let p = hi;
+    if (s.options.quickPivot === 'middle')
+      p = Math.floor((lo + hi) / 2);
+    else if (s.options.quickPivot === 'median') {
+      let x = lo, y = Math.floor((lo + hi) / 2), z = hi;
+      if ((yield* cmp(s, 5, x, y, a[x], a[y], '基準値の候補を比較します。')) > 0)
+        [x, y] = [y, x];
+      if ((yield* cmp(s, 5, y, z, a[y], a[z], '基準値の候補を比較します。')) > 0)
+        [y, z] = [z, y];
+      if ((yield* cmp(s, 5, x, y, a[x], a[y], '基準値の候補を比較します。')) > 0)
+        [x, y] = [y, x];
+      p = y;
+    }
+    let pivot = a[p];
+    yield* note(s, 'Choose pivot', 5, `添字 ${p} の値 ${pivot} を基準値に選びます。`, [], [p]);
+    let left, right, fixedStart, fixedEnd;
+    if (s.options.quickPartition === 'three') {
+      let lt = lo, j = lo, gt = hi, pivotIndex = p;
+      if (s.detail)
+        s.partition = [lt, j, gt + 1];
+      const pivotMark = () => s.detail ? [pivotIndex] : j > lt ? [lt] : [];
+      const movePivot = (x, y) => {
+        if (s.detail)
+          pivotIndex = pivotIndex === x ? y : pivotIndex === y ? x : pivotIndex;
+      };
+      while (j <= gt) {
+        let d = yield* cmp(s, 8, j, -1, a[j], pivot, `A[${j}] = ${a[j]} と基準値 ${pivot} を比較します。`, pivotMark());
+        if (s.detail)
+          s.partition = [lt + (d < 0 ? 1 : 0), j + (d <= 0 ? 1 : 0), gt + 1 - (d > 0 ? 1 : 0)];
+        if (d < 0) {
+          movePivot(j, lt);
+          yield* swap(s, 9, j, lt, undefined, pivotMark());
+          lt++;
+          j++;
+        } else if (d > 0) {
+          movePivot(j, gt);
+          yield* swap(s, 10, j, gt, undefined, pivotMark());
+          gt--;
+        } else
+          j++;
+        yield* note(s, 'Advance boundary', d < 0 ? 9 : 10, `未満 [${lo}, ${lt})、同値 [${lt}, ${j})、未処理 [${j}, ${gt + 1})、超過 [${gt + 1}, ${hi + 1})。`, [], pivotMark());
+      }
+      fixedStart = lt;
+      fixedEnd = gt;
+      s.final.fill(1, lt, gt + 1);
+      left = [lo, lt - 1];
+      right = [gt + 1, hi];
+    } else {
+      if (s.detail)
+        s.partition = [lo, lo, hi];
+      yield* swap(s, 6, p, hi, `基準値 ${pivot} を処理中の区間の末尾に移します。`, [hi]);
+      let k = lo;
+      for (let j = lo; j < hi; j++) {
+        if (s.detail)
+          s.partition = [k, j, hi];
+        if ((yield* cmp(s, 8, j, hi, a[j], pivot, undefined, [hi])) < 0) {
+          if (s.detail)
+            s.partition = [k + 1, j + 1, hi];
+          yield* swap(s, 9, j, k, `値 ${a[j]} を基準値未満の区間の位置 ${k} に移します。`, [hi]);
+          k++;
+          s.ordered = [lo, k - 1];
+          yield* note(s, 'Advance boundary', 9, `添字 ${lo} から ${k - 1} までは基準値 ${pivot} 未満の要素です。`, [], [hi]);
+        }
+      }
+      if (s.detail)
+        s.partition = null;
+      yield* swap(s, 10, k, hi, `基準値 ${pivot} を分割境界 ${k} に置きます。`, [k]);
+      s.final[k] = 1;
+      s.ordered = null;
+      fixedStart = fixedEnd = k;
+      left = [lo, k - 1];
+      right = [k + 1, hi];
+    }
+    if (s.detail)
+      s.partition = null;
+    yield* note(s, 'Pivot fixed', 11, fixedStart === fixedEnd ? `基準値 ${pivot} の位置が確定しました。` : `基準値 ${pivot} と等しい要素の位置が確定しました。`, fixedStart === fixedEnd ? [fixedStart] : []);
+    const leftFirst = s.options.quickOrder === 'left' || left[1] - left[0] < right[1] - right[0];
+    yield* push(leftFirst ? right : left, 12);
+    yield* push(leftFirst ? left : right, 13);
+  }
+}
+function* merge(s) {
+  let a = s.a, offset = s.options.mergeSkip === 'yes' ? 1 : 0;
+  s.buffer = new Array(s.n).fill(null);
+  const pending = s.detail ? [] : null;
+  const syncPending = () => {
+    if (s.detail)
+      s.pending = pending.map(({ range, ancestors }) => ({ range: range.slice(), ancestors: ancestors.map(x => x.slice()) }));
+  };
+  if (s.detail) {
+    s.bufferUsed = new Uint8Array(s.n);
+    syncPending();
+  }
+  function* run(lo, hi, ancestors = null) {
+    s.range = [lo, hi];
+    if (s.detail) {
+      s.ancestors = ancestors || [];
+      syncPending();
+    }
+    s.ordered = null;
+    if (lo >= hi) {
+      yield* note(s, 'Base case', 0, `添字 ${lo} の1要素だけの区間は整列済みです。`, [lo]);
+      return;
+    }
+    let mid = Math.floor((lo + hi) / 2);
+    yield* note(s, 'Divide', 1, `区間 [${lo}, ${hi}] を [${lo}, ${mid}] と [${mid + 1}, ${hi}] に分割します。`);
+    const children = s.detail ? [...s.ancestors, s.range] : null;
+    if (s.detail) {
+      pending.push({ range: [mid + 1, hi], ancestors: children.map(x => x.slice()) });
+      syncPending();
+    }
+    yield* run(lo, mid, children);
+    if (s.detail) {
+      pending.pop();
+      syncPending();
+    }
+    yield* run(mid + 1, hi, children);
+    s.range = [lo, hi];
+    if (s.detail) {
+      s.ancestors = ancestors || [];
+      syncPending();
+    }
+    s.ordered = null;
+    if (offset && (yield* cmp(s, 3, mid, mid + 1, a[mid], a[mid + 1], `左区間の最大値 ${a[mid]} と右区間の最小値 ${a[mid + 1]} を比較します。`)) <= 0) {
+      s.ordered = [lo, hi];
+      yield* note(s, 'Merged run', 3, `区間 [${lo}, ${hi}] は既に整列済みなので併合を省略します。`);
+      return;
+    }
+    yield* note(s, 'Merge runs', 2, `左右の区間が整列しました。1つの区間に併合します。`);
+    const reverse = s.options.mergeBuffer === 'reverse';
+    for (let k = lo; k <= hi; k++) {
+      const src = reverse && k > mid ? hi + mid + 1 - k : k;
+      if (s.detail) {
+        s.bufferUsed[k] = 0;
+        if (k === hi)
+          s.mergeNext = lo;
+      }
+      yield* write(s, 3 + offset, k, a[src], `A[${src}] = ${a[src]} を補助配列の buffer[${k}] にコピーします。`, [], true);
+    }
+    let i = lo, j = reverse ? hi : mid + 1, k = lo;
+    if (reverse) {
+      while (k <= hi) {
+        let d = yield* cmp(s, 5 + offset, i, j, s.buffer[i], s.buffer[j], `buffer[${i}] = ${s.buffer[i]} と buffer[${j}] = ${s.buffer[j]} を比較します。`);
+        let src = d <= 0 ? i++ : j--;
+        if (s.detail) {
+          s.bufferUsed[src] = 1;
+          s.mergeNext = k + 1;
+        }
+        yield* write(s, 6 + offset, k, s.buffer[src], `buffer[${src}] = ${s.buffer[src]} を取り出し、A[${k}] に書き込みます。`, [src]);
+        s.ordered = [lo, k++];
+      }
+    } else {
+      while (i <= mid && j <= hi) {
+        let d = yield* cmp(s, 5 + offset, i, j, s.buffer[i], s.buffer[j], `buffer[${i}] = ${s.buffer[i]} と buffer[${j}] = ${s.buffer[j]} を比較します。`);
+        let src = d <= 0 ? i++ : j++;
+        if (s.detail) {
+          s.bufferUsed[src] = 1;
+          s.mergeNext = k + 1;
+        }
+        yield* write(s, 6 + offset, k, s.buffer[src], `buffer[${src}] = ${s.buffer[src]} を取り出し、A[${k}] に書き込みます。`, [src]);
+        s.ordered = [lo, k++];
+      }
+      while (i <= mid || j <= hi) {
+        let src = i <= mid ? i++ : j++;
+        if (s.detail) {
+          s.bufferUsed[src] = 1;
+          s.mergeNext = k + 1;
+        }
+        yield* write(s, 7 + offset, k, s.buffer[src], `残った値 ${s.buffer[src]} を A[${k}] に書き込みます。`, [src]);
+        s.ordered = [lo, k++];
+      }
+    }
+    if (s.detail)
+      s.mergeNext = null;
+    s.ordered = [lo, hi];
+    yield* note(s, 'Merged run', 8 + offset, `併合した区間 [${lo}, ${hi}] が整列しました。`);
+  }
+  yield* run(0, s.n - 1);
+}
+function* heap(s) {
+  let a = s.a, n = s.n;
+  s.heapSize = n;
+  function* sift(root, size) {
+    while (root * 2 + 1 < size) {
+      let child = root * 2 + 1;
+      if (child + 1 < size && (yield* cmp(s, 7, child, child + 1, a[child], a[child + 1], '左右の子を比較し、大きい方を選びます。', [root])) < 0)
+        child++;
+      if ((yield* cmp(s, 8, root, child, a[root], a[child], `親の値 ${a[root]} と大きい方の子の値 ${a[child]} を比較します。`, [root])) >= 0) {
+        yield* note(s, 'Heap property holds', 9, `親の値 ${a[root]} は子の値 ${a[child]} 以上です。`, [root, child]);
+        break;
+      }
+      yield* swap(s, 10, root, child, `大きい方の子 ${a[child]} を上へ移し、ダウンヒープを続けます。`, [child]);
+      root = child;
+    }
+  }
+  s.range = [0, n - 1];
+  for (let root = Math.floor(n / 2) - 1; root >= 0; root--) {
+    yield* note(s, 'Build heap', 0, `内部ノード ${root} からダウンヒープを行います。`, [], [root]);
+    yield* sift(root, n);
+  }
+  yield* note(s, 'Max heap built', 1, `最大値 ${a[0]} が根にあります。`);
+  for (let end = n - 1; end > 0; end--) {
+    yield* swap(s, 3, 0, end, `最大値 ${a[0]} を確定位置 ${end} に移します。`);
+    s.final[end] = 1;
+    s.heapSize = end;
+    s.range = [0, end - 1];
+    yield* note(s, 'Shrink heap', 3, `ヒープの範囲は添字 0 から ${end - 1} になりました。`, [end]);
+    yield* sift(0, end);
+  }
+}
+const algorithms = { bubble, selection, insertion, quick, merge, heap };
+function* execute(s) {
+  yield* algorithms[s.id](s);
+  s.final.fill(1);
+  s.ordered = null;
+  s.range = null;
+  s.ancestors = null;
+  s.pending = null;
+  s.hole = null;
+  s.key = null;
+  s.stack = null;
+  s.heapSize = s.id === 'heap' ? 0 : null;
+  s.done = true;
+  yield evt(s, 'Complete', -1, '配列全体の整列が完了しました。すべての位置が確定しています。');
+}
+const raceSpeeds = [10, 60, 300, 1500, 7500, 30000, 120000, 500000, 2000000], detailSpeeds = [.5, 1, 2, 4, 8, 16, 32, 64], overviewPauses = [3, 2, 1, .5, .25], taskDuration = 650;
+function buildPlaybackControls(prefix, sizes, speeds, defaults, unit) {
+  const id = suffix => prefix + suffix, isDetail = prefix === 'detail';
+  $(id('Toolbar')).innerHTML = `<select id="${id('Size')}" title="サイズ">${sizes.map(n => `<option value="${n}">${fmt(n)}要素</option>`).join('')}</select><select id="${id('Speed')}" title="実行速度">${speeds.map((n, i) => `<option value="${i}">${fmt(n)} ${unit}/秒</option>`).join('')}</select>`;
+  const pair = (buttons, path) => `<div class="nav-pair">${buttons.map(([suffix, title], i) => `<button id="${id(suffix)}" title="${title}"><svg viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path${i ? ' transform="translate(24 0) scale(-1 1)"' : ''} d="${path}"/></svg></button>`).join('')}</div>`;
+  $(id('Navigation')).innerHTML = `<button class="primary" id="${id('Play')}" title="再生"></button><input type="range" id="${id('Scrub')}" min="0" value="0" title="${unit}位置"><output id="${id('Counter')}"></output><div class="nav-pairs">${pair([['Prev', `1${unit}戻る`], ['Next', `1${unit}進む`]], 'M15 4 L9 10 L15 16')}${isDetail ? pair([['PrevTask', '前の主な処理へ'], ['NextTask', '次の主な処理へ']], 'M12 4 L6 10 L12 16 M18 4 L12 10 L18 16') : ''}${pair([['First', '最初へ'], ['Last', '最後へ']], 'M6 4 V16 M17 4 L11 10 L17 16')}</div>`;
+  $(id('Size')).value = defaults[id('Size')];
+  $(id('Speed')).value = defaults[id('Speed')];
+}
+buildPlaybackControls('race', [128, 256, 512, 1024, 2048, 4096, 8192], raceSpeeds, raceDefaults, '操作');
+buildPlaybackControls('detail', [8, 12, 16, 24, 32], detailSpeeds, detailDefaults, 'ステップ');
+$('detailToolbar').insertAdjacentHTML('beforeend', `<select id="overviewSpeed" title="区切りごとの静止時間">${overviewPauses.map((n, i) => `<option value="${i}">静止 ${fmt(n)}秒</option>`).join('')}</select>`);
+$('overviewSpeed').value = detailDefaults.overviewSpeed;
+$('detailSpeed').hidden = true;
+for (const b of document.querySelectorAll('.regenerate'))
+  b.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 1 0 .1 4 M16 3v5h-5"/></svg>');
+function renderNavigation(prefix, position, end, playing, atEnd, counter, target = position) {
+  const id = suffix => $(prefix + suffix), play = id('Play'), scrub = id('Scrub');
+  play.classList.toggle('running', playing);
+  play.title = playing ? '停止' : atEnd ? '再実行' : '再生';
+  scrub.max = end;
+  scrub.value = target;
+  id('Counter').textContent = counter;
+  for (const suffix of ['Prev', 'First', ...(prefix === 'detail' ? ['PrevTask'] : [])])
+    id(suffix).disabled = position === 0 && target === 0;
+  for (const suffix of ['Next', 'Last', ...(prefix === 'detail' ? ['NextTask'] : [])])
+    id(suffix).disabled = atEnd;
+}
+const race = { seed: newSeed(), states: [], playing: false, round: 0, last: 0, raf: 0 };
+const detail = {
+  algorithm: 'bubble',
+  view: 'overview',
+  seed: newSeed(),
+  frames: [],
+  stops: [],
+  index: 0,
+  playing: false,
+  last: 0,
+  acc: 0,
+  raf: 0,
+  pause: 0,
+  taskTarget: null
+};
+let mode = 'race', autoStart = 0;
+function cancelAutoStart() {
+  clearTimeout(autoStart);
+  autoStart = 0;
+}
+const metricsHTML = () => ['比較回数', '書き込み回数', '合計'].map((name, i) => `<div class="metric"><span>${name}</span><b data-metric="${i}">0</b></div>`).join('');
+const metricValues = s => [s.comp, s.writes, s.comp + s.writes];
+$('raceGrid').innerHTML = META.map(m => `<a class="card" href="${menuFragment(m.id, algorithmDefaults)}"><div class="card-head"><div><h3>${m.name}</h3><div class="complexity">平均 ${m.avg} ・ 最悪 ${m.worst}</div></div><div class="status" id="status-${m.id}"></div></div><canvas class="plot" id="plot-${m.id}" aria-label="${m.name}の配列"></canvas><div class="metrics" id="metrics-${m.id}">${metricsHTML()}</div></a>`).join('');
+$('raceTracks').innerHTML = META.map(m => `<div class="trackrow"><span>${m.name}</span><div class="track" aria-label="${m.name}の操作数"><div class="track-fill track-end" id="tf-${m.id}"><i id="tc-${m.id}" style="background:var(--compare)"></i><i id="tw-${m.id}" style="background:var(--write)"></i></div></div><span class="tracknum" id="tn-${m.id}">0</span></div>`).join('');
+updateComplexity();
+$('detailMetrics').innerHTML = metricsHTML();
+function canvasContext(canvas) {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (!w || !h)
+    return null;
+  const d = Math.min(window.devicePixelRatio || 1, 2);
+  if (canvas.width !== Math.round(w * d) || canvas.height !== Math.round(h * d)) {
+    canvas.width = Math.round(w * d);
+    canvas.height = Math.round(h * d);
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
+  return [ctx, w, h];
+}
+const ancestorStep = 8;
+function draw(canvas, s, isDetail = false, ancestorSpace = 0) {
+  const result = canvasContext(canvas);
+  if (!result)
+    return;
+  const [c, w, h] = result, n = s.n, a = s.a;
+  const left = isDetail ? 6 : 3, right = left, top = isDetail ? (s.id === 'quick' ? 105 : 57) + ancestorSpace : 9, bottom = isDetail ? 27 : 5, innerW = w - left - right, innerH = h - top - bottom, bw = innerW / n, base = h - bottom, root = isDetail ? parseFloat(getComputedStyle(document.documentElement).fontSize) : 16, valueFont = Math.min(root * .75, (bw - 1) / (n >= 10 ? 1.22 : .62)), indexFont = Math.min(root * .6875, (bw - 1) / (n >= 10 ? 1.22 : .62));
+  c.clearRect(0, 0, w, h);
+  c.strokeStyle = '#233246';
+  c.lineWidth = 1;
+  for (let g = 1; g <= 4; g++) {
+    let y = base - innerH * g / 4;
+    c.beginPath();
+    c.moveTo(left, y);
+    c.lineTo(w - right, y);
+    c.stroke();
+  }
+  const marked = new Set(s.mark), special = new Set(s.special);
+  const color = i => {
+    if (s.final[i] || s.done)
+      return COLORS.final;
+    if (marked.has(i) && !(isDetail && s.id === 'merge' && s.phase === 'Compare'))
+      return /Write|Swap|write/.test(s.phase) ? COLORS.write : s.phase === 'Compare' ? COLORS.compare : COLORS.special;
+    if (!isDetail && special.has(i))
+      return COLORS.special;
+    if (isDetail && s.id !== 'quick' && s.ordered && i >= s.ordered[0] && i <= s.ordered[1])
+      return COLORS.ordered;
+    if (isDetail && s.range && (i < s.range[0] || i > s.range[1]))
+      return COLORS.dim;
+    return COLORS.base;
+  };
+  const bar = (i, x, width, bh) => {
+    c.fillStyle = color(i);
+    if (isDetail) {
+      c.fillRect(x, base - bh, width, bh);
+      return;
+    }
+    const pixel = 1 / (canvas.width / w), tipW = Math.max(pixel, width), tipX = x + (width - tipW) / 2;
+    c.globalAlpha = .18;
+    c.fillRect(x, base - bh, width, bh);
+    c.globalAlpha = .18;
+    c.fillRect(tipX - pixel / 2, base - bh - pixel, tipW + pixel, 3 * pixel);
+    c.globalAlpha = .9;
+    c.fillRect(tipX, base - bh, tipW, Math.max(pixel, 1.3));
+    c.globalAlpha = 1;
+  };
+  const gap = bw >= 18 ? 3 : bw >= 5 ? 1 : 0;
+  for (let i = 0; i < n; i++) {
+    let x = left + i * bw + gap / 2, ww = isDetail ? Math.max(.5, bw - gap) : bw - gap;
+    const hole = isDetail && i === s.hole, value = hole ? s.key : a[i], bh = Math.max(1, value / n * innerH), placeholder = hole || isDetail && s.mergeNext != null && i >= s.mergeNext && i <= s.range[1];
+    if (placeholder) {
+      c.strokeStyle = COLORS.special;
+      c.setLineDash([4, 3]);
+      c.strokeRect(x, base - bh, ww, bh);
+      c.setLineDash([]);
+    } else
+      bar(i, x, ww, bh);
+    if (isDetail) {
+      c.fillStyle = placeholder ? COLORS.special : '#fff';
+      c.font = `${placeholder ? 'italic ' : ''}${valueFont}px ui-monospace, monospace`;
+      c.textAlign = 'center';
+      const labelY = base - bh - 5, cx = x + ww / 2;
+      c.fillText(String(value), cx, labelY);
+      if (!placeholder && special.has(i) && !(s.id === 'merge' && s.phase === 'Write')) {
+        const half = Math.min(11, Math.max(1, (bw - 3) / 2)), textTop = labelY - Math.max(12, c.measureText(String(value)).actualBoundingBoxAscent), tip = textTop - 6;
+        c.fillStyle = COLORS.marker;
+        c.beginPath();
+        c.moveTo(cx - half, tip - 15);
+        c.lineTo(cx + half, tip - 15);
+        c.lineTo(cx, tip);
+        c.closePath();
+        c.fill();
+      }
+      c.fillStyle = COLORS.index;
+      c.font = `${indexFont}px ui-monospace, monospace`;
+      c.textAlign = 'center';
+      c.fillText(i, cx, h - 9);
+    }
+  }
+  if (isDetail && s.range) {
+    let [lo, hi] = s.range;
+    const bracket = (range, level, active) => {
+      const [a, b] = range, x1 = left + a * bw, x2 = left + (b + 1) * bw, y = 4 + level * ancestorStep, leg = active ? 11 : 5;
+      c.strokeStyle = active ? '#e9f0fa' : '#536c87';
+      c.lineWidth = active ? 2.5 : 1;
+      c.beginPath();
+      c.moveTo(x1, y + leg);
+      c.lineTo(x1, y);
+      c.lineTo(x2, y);
+      c.lineTo(x2, y + leg);
+      c.stroke();
+    };
+    const brackets = new Map(), addBracket = (range, level, active = false) => {
+      if (!range)
+        return;
+      const key = `${range[0]}:${range[1]}`, prev = brackets.get(key);
+      if (!prev || active && !prev.active || level < prev.level)
+        brackets.set(key, { range, level, active: prev?.active || active });
+      else if (active)
+        prev.active = true;
+    };
+    (s.ancestors || []).forEach((r, i) => addBracket(r, i, false));
+    (s.pending || []).forEach(({ range, ancestors }) => addBracket(range, ancestors.length, false));
+    addBracket(s.range, s.ancestors?.length || 0, true);
+    [...brackets.values()].sort((a, b) => a.level - b.level || a.range[0] - b.range[0]).forEach(({ range, level, active }) => bracket(range, level, active));
+    c.lineWidth = 1;
+    if (s.id === 'merge' && s.phase === 'Divide') {
+      const x = left + (Math.floor((lo + hi) / 2) + 1) * bw;
+      c.strokeStyle = '#a5b6cb';
+      c.setLineDash([4, 3]);
+      c.beginPath();
+      c.moveTo(x, ancestorSpace + 19);
+      c.lineTo(x, base);
+      c.stroke();
+      c.setLineDash([]);
+    }
+    if (s.partition) {
+      const edges = [lo, ...s.partition, hi + 1], labels = s.options.quickPartition === 'three' ? ['未満', '同値', '未処理', '超過'] : ['未満', '以上', '未処理', '基準値'];
+      const labelFont = Math.min(13, root * .75), rows = [];
+      c.font = `${labelFont}px system-ui, sans-serif`;
+      c.textAlign = 'center';
+      c.fillStyle = '#d5e3f0';
+      c.strokeStyle = '#a5b6cb';
+      for (let i = 0; i < labels.length; i++) {
+        const start = edges[i], end = edges[i + 1];
+        if (start === end)
+          continue;
+        const a = left + start * bw, b = left + end * bw, half = c.measureText(labels[i]).width / 2, x = clamp((a + b) / 2, half + 2, w - half - 2);
+        let row = 0;
+        while (rows[row] != null && x - half < rows[row] + 4)
+          row++;
+        rows[row] = x + half;
+        const y = ancestorSpace + 19 + row * 17;
+        c.fillText(labels[i], x, y);
+        c.beginPath();
+        c.moveTo(a + 1, y + 3);
+        c.lineTo(b - 1, y + 3);
+        c.stroke();
+        if (start > lo) {
+          c.setLineDash([4, 3]);
+          c.beginPath();
+          c.moveTo(a, ancestorSpace + 74);
+          c.lineTo(a, base);
+          c.stroke();
+          c.setLineDash([]);
+        }
+      }
+    }
+  }
+}
+function updateMetrics(node, s) {
+  node.querySelectorAll('[data-metric]').forEach((el, i) => el.textContent = fmt(metricValues(s)[i]));
+}
+function stopRaceBudget() {
+  race.budgetWorker?.terminate();
+  race.budgetWorker = null;
+}
+function raceEndBudget(input, options, end) {
+  const ids = Object.keys(algorithms), limit = end === 'limit' ? 600000 : Infinity;
+  let max = 0;
+  for (const id of end === 'fast' ? ids.slice(3) : ids) {
+    const s = makeState(input, id, options);
+    for (const _ of execute(s)) {
+      if (s.comp + s.writes >= limit)
+        return limit;
+    }
+    max = Math.max(max, s.comp + s.writes + 1);
+  }
+  return max;
+}
+function findRaceBudget(input, options) {
+  stopRaceBudget();
+  if (mode !== 'race')
+    return;
+  const source = [makeState, evt, note, cmp, swap, write, ...Object.values(algorithms), execute, raceEndBudget].map(fn => fn.toString()).join('\n') + '\nconst algorithms={bubble,selection,insertion,quick,merge,heap};onmessage=({data})=>postMessage(raceEndBudget(...data));';
+  let url;
+  try {
+    url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+    const worker = race.budgetWorker = new Worker(url);
+    worker.onmessage = ({ data }) => {
+      if (worker !== race.budgetWorker)
+        return;
+      stopRaceBudget();
+      if (race.ended)
+        return;
+      race.max = data;
+      renderNavigation('race', race.round, race.max, race.playing, race.ended, fmt(race.round), race.seekTarget ?? race.round);
+    };
+    worker.onerror = () => {
+      if (worker === race.budgetWorker)
+        stopRaceBudget();
+    };
+    worker.postMessage([input, options, $('raceEnd').value]);
+  } catch {
+    stopRaceBudget();
+  } finally {
+    if (url)
+      URL.revokeObjectURL(url);
+  }
+}
+function resetRace(newInput = false, keepTimeline = false) {
+  cancelAutoStart();
+  stopRace();
+  if (newInput)
+    race.seed = newSeed();
+  const n = +$('raceSize').value, pattern = $('racePattern').value, options = readOptions();
+  const input = makeInput(n, pattern, race.seed);
+  race.states = META.map(m => {
+    let s = makeState(input, m.id, options);
+    s.gen = execute(s);
+    return s;
+  });
+  race.round = 0;
+  if (!keepTimeline) {
+    race.scale = 1000;
+    const bound = Math.max(1.5 * n * (n - 1) + 6 * n, 4 * n * (Math.ceil(Math.log2(n)) + 1)) + 1;
+    race.max = $('raceEnd').value === 'limit' ? Math.min(600000, bound) : bound;
+    const digits = fmt(bound).length;
+    $('raceCounter').style.width = digits + 'ch';
+    $('raceGrid').style.setProperty('--metric-digits', digits);
+  }
+  race.ended = false;
+  race.fraction = 0;
+  if (!keepTimeline)
+    findRaceBudget(input, options);
+  renderRace();
+}
+function renderTracks() {
+  const states = race.states;
+  const total = Math.max(...states.map(s => s.comp + s.writes));
+  while (total > race.scale) {
+    const unit = 10 ** Math.floor(Math.log10(race.scale));
+    race.scale = unit * (race.scale === unit ? 2 : race.scale === 2 * unit ? 5 : 10);
+  }
+  for (const s of states) {
+    const count = s.comp + s.writes, fill = $('tf-' + s.id);
+    fill.style.width = (100 * count / race.scale) + '%';
+    fill.className = 'track-fill track-end' + (s.done ? ' done' : race.ended ? ' cutoff' : race.playing ? ' running' : '');
+    $('tc-' + s.id).style.width = (count ? 100 * s.comp / count : 0) + '%';
+    $('tw-' + s.id).style.width = (count ? 100 * s.writes / count : 0) + '%';
+    $('tn-' + s.id).textContent = fmt(count);
+  }
+  $('raceScale').textContent = fmt(race.scale);
+}
+function renderRace(active = null) {
+  const ranked = race.states.filter(s => s.done).sort((a, b) => (a.comp + a.writes) - (b.comp + b.writes));
+  for (let s of race.states) {
+    if (!active || active.includes(s))
+      draw($('plot-' + s.id), s);
+    updateMetrics($('metrics-' + s.id), s);
+    const st = $('status-' + s.id);
+    const rank = s.done ? 1 + ranked.filter(t => t.comp + t.writes < s.comp + s.writes).length : 0;
+    st.textContent = s.done ? `${rank}位` : race.ended ? '打ち切り' : '';
+    st.classList.toggle('done', s.done);
+  }
+  if (mode === 'race')
+    renderTracks();
+  renderNavigation('race', race.round, race.max, race.playing, race.ended, fmt(race.round), race.seekTarget ?? race.round);
+}
+function advanceRace(credit) {
+  if (credit <= 0 || race.ended)
+    return;
+  const end = $('raceEnd').value;
+  if (end === 'limit')
+    credit = Math.min(credit, 600000 - race.round);
+  const advance = (states, budget) => {
+    for (const s of states) {
+      if (s.done)
+        continue;
+      s.credit += budget;
+      while (s.credit > 0 && !s.done) {
+        let next = s.gen.next();
+        if (next.done) {
+          s.done = true;
+          break;
+        }
+        s.credit -= next.value || 0;
+      }
+    }
+  };
+  const finishRound = states => Math.max(...states.map(s => s.comp + s.writes)) + 1;
+  if (end === 'fast') {
+    const fast = race.states.slice(3);
+    advance(fast, credit);
+    if (fast.every(s => s.done))
+      credit = Math.min(credit, finishRound(fast) - race.round);
+    advance(race.states.slice(0, 3), credit);
+  } else
+    advance(race.states, credit);
+  race.round += credit;
+  if (race.states.every(s => s.done))
+    race.round = Math.min(race.round, finishRound(race.states));
+  if ((end === 'limit' && race.round >= 600000) || (end === 'fast' && race.states.slice(3).every(s => s.done)) || race.states.every(s => s.done)) {
+    race.ended = true;
+    race.max = race.round;
+    stopRaceBudget();
+    stopRace();
+  }
+}
+function stopRace() {
+  race.playing = false;
+  cancelAnimationFrame(race.raf);
+  cancelAnimationFrame(race.seekRaf);
+  race.seekRaf = 0;
+  race.seekTarget = null;
+  race.last = 0;
+}
+function seekRace(target) {
+  cancelAutoStart();
+  stopRace();
+  target = clamp(target, 0, race.max);
+  if (target < race.round)
+    resetRace(false, true);
+  race.seekTarget = target;
+  const step = () => {
+    const deadline = performance.now() + 16;
+    while (!race.ended && race.round < target) {
+      advanceRace(Math.min(1024, target - race.round));
+      if (performance.now() >= deadline)
+        break;
+    }
+    if (!race.ended && race.round < target)
+      race.seekRaf = requestAnimationFrame(step);
+    else {
+      race.seekRaf = 0;
+      race.seekTarget = null;
+    }
+    renderRace();
+  };
+  step();
+}
+function raceTick(t) {
+  if (!race.playing)
+    return;
+  let dt = race.last ? Math.min(.1, (t - race.last) / 1000) : 0;
+  race.last = t;
+  let rate = raceSpeeds[+$('raceSpeed').value];
+  race.fraction = (race.fraction || 0) + dt * rate;
+  let credit = Math.floor(race.fraction);
+  race.fraction -= credit;
+  const active = race.states.filter(s => !s.done), deadline = performance.now() + 16;
+  while (credit > 0 && race.playing) {
+    const batch = Math.min(credit, 1024);
+    advanceRace(batch);
+    credit -= batch;
+    if (performance.now() >= deadline)
+      break;
+  }
+  renderRace(active);
+  if (race.playing)
+    race.raf = requestAnimationFrame(raceTick);
+}
+function toggleRace() {
+  cancelAutoStart();
+  if (race.playing) {
+    stopRace();
+    renderRace();
+    return;
+  }
+  stopRace();
+  if (race.ended)
+    resetRace(false, true);
+  race.playing = true;
+  race.last = 0;
+  race.fraction = 0;
+  renderRace();
+  race.raf = requestAnimationFrame(raceTick);
+}
+function snap(s) {
+  return {
+    ...s,
+    a: s.a.slice(),
+    final: s.final.slice(),
+    mark: s.mark.slice(),
+    special: s.special.slice(),
+    range: s.range?.slice() || null,
+    ordered: s.ordered?.slice() || null,
+    pending: s.pending?.map(({ range, ancestors }) => ({ range: range.slice(), ancestors: ancestors.map(x => x.slice()) })) || null,
+    buffer: s.buffer?.slice() || null,
+    bufferUsed: s.bufferUsed?.slice() || null,
+    stack: s.stack?.map(x => x.slice()) || null
+  };
+}
+function annotateTasks(frames) {
+  let task = '', end = '', pivot;
+  for (let i = 1; i < frames.length; i++) {
+    const s = frames[i], prev = frames[i - 1], p = s.phase, begin = text => {
+      task = text;
+      end = '';
+    }, finish = () => {
+      end = '完了';
+    }, closePrevious = () => {
+      prev.taskEnd = '完了';
+    };
+    switch (s.id) {
+      case 'bubble':
+        if (p === 'New pass')
+          begin(s.options.bubbleDirection === 'backward' ? `残りの最小値を左から${s.range[0] + 1}番目の位置に移します。` : `残りの最大値を右から${s.n - s.range[1]}番目の位置に移します。`);
+        if (p === 'Final position' || p === 'Early exit')
+          finish();
+        break;
+      case 'selection':
+        if (p === 'New minimum' && s.line === 1)
+          begin(`左から${s.range[0] + 1}番目の位置に置く最小値を探します。`);
+        if (p === 'Swap' || (p === 'Final position' && prev.phase !== 'Swap')) {
+          closePrevious();
+          begin(`最小値「${s.a[s.range[0]]}」を左から${s.range[0] + 1}番目の位置に移します。`);
+        }
+        if (p === 'Final position')
+          finish();
+        break;
+      case 'insertion':
+        if (p === 'Hold key')
+          begin(`「${s.key}」を左側の${s.range[1]}要素の中に挿入します。`);
+        if (p === 'Ordered prefix')
+          finish();
+        break;
+      case 'quick':
+        if (p === 'Stack push')
+          begin(s.line === 1 ? '全体を「最初の区間」として記録します。' : `${s.stack.at(-1)[0] === s.range[0] ? '左' : '右'}側の区間を次の処理対象として記録します。`);
+        else if (p === 'Stack pop')
+          begin(`次は${s.range[1] - s.range[0] + 1}要素の区間を処理します。`);
+        else if (s.line === 5) {
+          begin('分割のための基準値を選びます。');
+          if (p === 'Choose pivot') {
+            pivot = s.a[s.special[0]];
+            if (s.options.quickPivot === 'median')
+              finish();
+          }
+        } else if (p === 'Single element')
+          begin('要素が1つなので、位置が確定します。');
+        else {
+          if (prev.phase === 'Choose pivot')
+            begin(s.options.quickPartition === 'three' ? `基準値「${pivot}」より小さい値を左に、等しい値を中央に、大きい値を右に集めます。` : `基準値「${pivot}」未満の値を左に、以上の値を右に集めます。`);
+          if (p === 'Pivot fixed')
+            finish();
+        }
+        break;
+      case 'merge':
+        if (p === 'Divide') {
+          const count = s.range[1] - s.range[0] + 1, left = Math.ceil(count / 2), right = count - left;
+          begin(`${count}要素を${left === right ? `${left}要素ずつ` : `${left}要素と${right}要素`}のグループに分けます。`);
+        }
+        else if (p === 'Base case')
+          begin(`左から${s.range[0] + 1}番目の要素は、単独なので整列済みとみなします。`);
+        else if (p === 'Merge runs' || (s.options.mergeSkip === 'yes' && p === 'Compare' && s.line === 3)) {
+          const count = s.range[1] - s.range[0] + 1, left = Math.ceil(count / 2);
+          begin(`${left}要素と${count - left}要素の整列済みグループを1つにまとめます。`);
+        }
+        else if (p === 'Merged run')
+          finish();
+        break;
+      case 'heap':
+        if (p === 'Build heap') {
+          if (prev.phase !== 'Ready')
+            closePrevious();
+          begin(`「${s.a[s.special[0]]}」を必要に応じて下へ移し、親が子以上になるようにします。`);
+        } else if (p === 'Max heap built') {
+          closePrevious();
+          begin('ヒープが完成しました。');
+        } else if (p === 'Swap' && s.line === 3) {
+          if (prev.phase !== 'Max heap built' && prev.phase !== 'Shrink heap')
+            closePrevious();
+          begin(`最大値「${prev.a[0]}」を右から${s.n - s.mark[1]}番目の位置に移します。`);
+        } else if (p === 'Shrink heap')
+          finish();
+        else if (prev.phase === 'Shrink heap' && p === 'Compare')
+          begin(`「${s.a[0]}」を必要に応じて下へ移し、残りの${s.heapSize}要素をヒープに戻します。`);
+        break;
+    }
+    if (p === 'Complete')
+      begin('すべての要素の位置が確定しました。');
+    s.task = task;
+    s.taskEnd = end;
+  }
+}
+function taskOutcome(s) {
+  const count = s.range ? s.range[1] - s.range[0] + 1 : 0;
+  switch (s.phase) {
+    case 'Ready':
+      return '初期配列';
+    case 'Complete':
+      return 'すべての要素の位置が確定しました。';
+    case 'Early exit':
+      return s.message;
+    case 'Final position':
+      {
+        if (s.id === 'bubble') {
+          const prev = detail.frames[detail.index - 1], fixed = Array.from(s.final).filter((v, i) => v && !prev.final[i]).length;
+          if (fixed > 1)
+            return `${fixed}要素の位置が確定しました。`;
+          const i = s.options.bubbleDirection === 'backward' ? s.range[0] : s.range[1];
+          return `値 ${s.a[i]} の位置が確定しました。`;
+        }
+        return `最小値 ${s.a[s.range[0]]} の位置が確定しました。`;
+      }
+    case 'Ordered prefix':
+      return `左側の${s.ordered[1] + 1}要素が整列しました。`;
+    case 'Choose pivot':
+      return `値 ${s.a[s.special[0]]} を基準値に選びました。`;
+    case 'Pivot fixed':
+      return s.message;
+    case 'Stack push':
+      return '次の処理対象をスタックに記録しました。';
+    case 'Single element':
+      return `値 ${s.a[s.range[0]]} の位置が確定しました。`;
+    case 'Divide':
+      return `${count}要素を2つのグループに分けました。`;
+    case 'Merged run':
+      return s.options.mergeSkip === 'yes' && s.line === 3 ? `${count}要素は整列済みなので併合を省略しました。` : `${count}要素のグループに併合しました。`;
+    case 'Max heap built':
+      return `最大値 ${s.a[0]} が根にあるヒープが完成しました。`;
+    case 'Shrink heap':
+      return `最大値 ${s.a[s.heapSize]} の位置が確定しました。`;
+  }
+  if (s.id === 'selection')
+    return `最小値 ${s.a[s.special[0]]} が見つかりました。`;
+  if (s.id === 'heap')
+    return 'この部分木がヒープになりました。';
+  return '';
+}
+function sizeDetailTask(frames) {
+  const node = $('detailTask');
+  node.querySelectorAll('.task-size').forEach(el => el.remove());
+  for (const text of new Set(frames.slice(1).map(s => s.task + ' → ' + (s.taskEnd || '完了')))) {
+    const el = document.createElement('div');
+    el.className = 'task-size';
+    el.textContent = text;
+    node.append(el);
+  }
+}
+function resetDetail(newInput = false) {
+  cancelAutoStart();
+  stopDetail();
+  if (newInput)
+    detail.seed = newSeed();
+  let n = +$('detailSize').value, id = detail.algorithm, options = readOptions(), pattern = $('detailPattern').value, s = makeState(makeInput(n, pattern, detail.seed), id, options, true);
+  detail.frames = [snap(s)];
+  for (const _ of execute(s))
+    detail.frames.push(snap(s));
+  detail.ancestorSpace = ancestorStep * detail.frames.reduce((max, s) => Math.max(max, s.ancestors?.length || 0, s.pending?.reduce((m, entry) => Math.max(m, entry.ancestors.length), 0) || 0), 0);
+  $('detailCanvas').style.setProperty('--ancestor-space', `${detail.ancestorSpace}px`);
+  annotateTasks(detail.frames);
+  indexTasks();
+  sizeDetailTask(detail.frames);
+  detail.index = 0;
+  $('detailScrub').max = detail.frames.length - 1;
+  $('detailCounter').style.width = (2 * fmt(detail.frames.length - 1).length + 3) + 'ch';
+  let m = metadata(id, options);
+  $('detailTitle').textContent = m.name;
+  $('detailDesc').textContent = m.desc;
+  const comments = id === 'heap' ? { 0: 'ヒープの構築', 2: '最大値の取り出し', 5: '補助関数' } : {};
+  let number = 0;
+  const codeRow = (line, kind = '') => `<div class="code-line${kind ? ' ' + kind : ''}"><span class="ln">${++number}</span><span>${line.replace(/^ +/, spaces => spaces + spaces).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')}</span></div>`;
+  $('detailCode').innerHTML = m.code.map((line, i) => (comments[i] ? (i ? codeRow('', 'blank') : '') + codeRow('# ' + comments[i], 'comment') : '') + codeRow(line)).join('');
+  $('detailTip').textContent = m.tip;
+  renderDetail();
+}
+function renderAux(s) {
+  let node = $('detailAux');
+  node.replaceChildren();
+  const title = t => {
+    let h = document.createElement('h3');
+    h.textContent = t;
+    node.append(h);
+  };
+  const cells = (values, active = [], indices = false, used = [], range = null) => {
+    let div = document.createElement('div');
+    div.className = 'cells';
+    values.forEach((v, i) => {
+      let el = document.createElement('span');
+      el.className = 'cell' + (range && i >= range[0] && i <= range[1] ? ' in-range' : '') + (active.includes(i) ? ' hot' : '') + (v === null || used[i] ? ' dim' : '') + (indices ? ' index' : '');
+      el.textContent = v === null ? '·' : v;
+      el.title = `添字 ${i}`;
+      div.append(el);
+    });
+    node.append(div);
+  };
+  if (s.id === 'merge' && s.buffer) {
+    title('補助配列');
+    const offset = s.options.mergeSkip === 'yes' ? 1 : 0, comparing = s.phase === 'Compare' && s.line === 5 + offset, copying = s.phase === 'Buffer write', merging = s.phase === 'Merge runs' || copying || comparing || s.phase === 'Write' || (s.phase === 'Merged run' && s.line === 8 + offset);
+    cells(s.buffer, comparing || copying ? s.mark : s.special, false, s.bufferUsed, merging ? s.range : null);
+  } else if (s.id === 'quick') {
+    title('スタック（右端が次の処理対象）');
+    const stack = s.stack || [];
+    cells(stack.map(r => `[${r[0]}, ${r[1]}]`), [stack.length - 1], true);
+  } else if (s.id === 'heap') {
+    const size = s.heapSize ?? s.n, stage = s.done ? '整列完了' : s.phase === 'Ready' ? '二分木（構築前）' : s.phase === 'Max heap built' ? '最大ヒープ完成' : '二分木';
+    title(`${stage}（${size} ノード）`);
+    if (!size || !node.clientWidth)
+      return;
+    const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), height = 64 * (Math.floor(Math.log2(size)) + 1), width = Math.max(1, node.clientWidth - 20), pad = 14, spacing = (width - 2 * pad) / 2 ** Math.floor(Math.log2(s.n - 1)), radius = Math.max(3, Math.min(s.n > 24 ? 10 : 15, spacing * .36)), valueFont = Math.min(12, radius + 2), indexFont = Math.min(11, spacing * .58);
+    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    svg.setAttribute('class', 'heap-svg');
+    const make = (tag, attrs) => {
+      let e = document.createElementNS(NS, tag);
+      for (let [k, v] of Object.entries(attrs))
+        e.setAttribute(k, v);
+      svg.append(e);
+      return e;
+    };
+    const coords = i => {
+      let level = Math.floor(Math.log2(i + 1)), first = 2 ** level - 1;
+      return [pad + (i - first + .5) * (width - 2 * pad) / (2 ** level), 24 + level * 64];
+    };
+    for (let i = 1; i < size; i++) {
+      let [x, y] = coords(i), [px, py] = coords(Math.floor((i - 1) / 2));
+      const dx = x - px, dy = y - py, len = Math.hypot(dx, dy), ox = radius * dx / len, oy = radius * dy / len;
+      make('line', { x1: px + ox, y1: py + oy, x2: x - ox, y2: y - oy, stroke: '#40566e', 'stroke-width': 1.5 });
+    }
+    for (let i = 0; i < size; i++) {
+      let [x, y] = coords(i), hot = s.mark.includes(i), special = s.special.includes(i), color = hot ? (s.phase === 'Swap' ? COLORS.write : COLORS.compare) : special ? COLORS.special : COLORS.base;
+      make('circle', { cx: x, cy: y, r: radius, fill: '#182b40', stroke: color, 'stroke-width': hot ? 2.5 : 1.2 });
+      let t = make('text', {
+        x,
+        y: y + valueFont * .34,
+        'text-anchor': 'middle',
+        fill: '#fff',
+        'font-size': valueFont,
+        'font-family': 'ui-monospace, monospace'
+      });
+      t.textContent = s.a[i];
+      make('text', {
+        x: Math.min(width - indexFont * .7, x + radius * .8 + 1),
+        y: y + radius + indexFont,
+        'text-anchor': 'middle',
+        fill: COLORS.index,
+        'font-size': indexFont,
+        'font-family': 'ui-monospace, monospace',
+        stroke: '#0e1723',
+        'stroke-width': 3,
+        'paint-order': 'stroke'
+      }).textContent = i;
+    }
+    node.append(svg);
+  }
+}
+function renderDetail() {
+  let s = detail.frames[detail.index];
+  if (!s)
+    return;
+  const overview = detail.view === 'overview', segment = overview ? detail.stops.find(stop => stop.index >= (detail.taskTarget ?? detail.index)) : null, task = overview && detail.taskTarget !== null ? detail.frames[detail.taskTarget] : s;
+  $('taskText').textContent = task.task || '';
+  $('taskEnd').textContent = !overview && s.taskEnd ? ' → ' + s.taskEnd : '';
+  draw($('detailCanvas'), s, true, detail.ancestorSpace);
+  $('detailMessage').textContent = overview ? (detail.taskTarget === null && segment?.index === detail.index ? taskOutcome(s) : '') : s.message;
+  renderAux(s);
+  updateMetrics($('detailMetrics'), s);
+  renderNavigation('detail', detail.index, detail.frames.length - 1, detail.playing, detail.index === detail.frames.length - 1, `${fmt(detail.index)} / ${fmt(detail.frames.length - 1)}`);
+  const heap = s.id === 'heap', extracting = heap && ((s.heapSize ?? s.n) < s.n || s.line === 3), phase = $('detailPhase');
+  phase.hidden = !heap;
+  phase.style.visibility = s.phase === 'Ready' || s.done ? 'hidden' : '';
+  phase.textContent = extracting ? '最大値を取出中' : 'ヒープ構築中';
+  const caller = heap && s.line >= 5 ? (extracting ? 4 : 1) : -1;
+  $('detailCode').querySelectorAll('.code-line:not(.comment):not(.blank)').forEach((el, i) => {
+    el.classList.toggle('on', overview ? (segment?.lines.includes(i) || false) : i === s.line);
+    el.classList.toggle('caller', i === caller && (!overview || !segment?.lines.includes(i)));
+  });
+}
+function stopDetail() {
+  detail.playing = false;
+  cancelAnimationFrame(detail.raf);
+  clearTimeout(detail.pause);
+  detail.pause = 0;
+  detail.taskTarget = null;
+  detail.last = 0;
+  detail.acc = 0;
+}
+function seekDetail(i) {
+  cancelAutoStart();
+  stopDetail();
+  detail.index = clamp(i, 0, detail.frames.length - 1);
+  renderDetail();
+}
+function detailTick(t) {
+  if (!detail.playing)
+    return;
+  let dt = detail.last ? Math.min(.15, (t - detail.last) / 1000) : 0;
+  detail.last = t;
+  detail.acc += dt * detailSpeeds[+$('detailSpeed').value];
+  let n = Math.floor(detail.acc);
+  if (n) {
+    detail.acc -= n;
+    detail.index = Math.min(detail.frames.length - 1, detail.index + n);
+    if (detail.index === detail.frames.length - 1)
+      stopDetail();
+    renderDetail();
+  }
+  if (detail.playing)
+    detail.raf = requestAnimationFrame(detailTick);
+}
+function toggleDetail() {
+  cancelAutoStart();
+  if (detail.playing) {
+    stopDetail();
+    renderDetail();
+    return;
+  }
+  if (detail.index === detail.frames.length - 1)
+    detail.index = 0;
+  detail.playing = true;
+  detail.last = 0;
+  detail.acc = 0;
+  renderDetail();
+  if (detail.view === 'overview')
+    playTask();
+  else
+    detail.raf = requestAnimationFrame(detailTick);
+}
+function setMode(next) {
+  stopRace();
+  stopRaceBudget();
+  stopDetail();
+  mode = next;
+  $('raceView').hidden = next !== 'race';
+  $('detailView').hidden = next !== 'detail';
+  $('raceToolbar').hidden = next !== 'race';
+  $('detailToolbar').hidden = next !== 'detail';
+  $(next + 'View').prepend($('observationDesc'));
+  $('raceSettings').hidden = next !== 'race';
+  $('detailSettings').hidden = next !== 'detail';
+  $(next + 'View').append($('algorithmSettings'), $('complexityPanel'));
+}
+function selectObservation(index, start = false) {
+  cancelAutoStart();
+  const [, desc, values, id] = observations[index];
+  $('observation').value = String(index);
+  $('observationPrev').disabled = index === 0;
+  $('observationNext').disabled = index === observations.length - 1;
+  $('observationDesc').textContent = desc;
+  setMode(id ? 'detail' : 'race');
+  if (id)
+    detail.algorithm = id;
+  updateComplexity();
+  if (id)
+    applyDetail();
+  else
+    applyRace(values);
+  if (start)
+    autoStart = setTimeout(() => {
+      autoStart = 0;
+      mode === 'race' ? toggleRace() : toggleDetail();
+    }, 1000);
+}
+for (const [label, isDetail] of [['アルゴリズムの比較', false], ['各アルゴリズムの詳細', true]]) {
+  const group = document.createElement('optgroup');
+  group.label = label;
+  observations.forEach(([name, , , id], i) => {
+    if (Boolean(id) === isDetail)
+      group.append(new Option(`${isDetail ? String.fromCharCode(65 + META.findIndex(m => m.id === id)) : i + 1}. ${name}`, String(i)));
+  });
+  $('observation').append(group);
+}
+function changeObservation(index) {
+  history.replaceState(null, '', menuFragment(menuKey(observations[index]), readOptions()));
+  selectObservation(index, true);
+}
+function readMenu() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  applyAlgorithm(optionsFromFragment(params), false, params.get('preset') === 'custom');
+  selectObservation(Math.max(0, observations.findIndex(o => menuKey(o) === params.get('menu'))));
+}
+$('observation').onchange = () => changeObservation(+$('observation').value);
+$('observationPrev').onclick = () => changeObservation(+$('observation').value - 1);
+$('observationNext').onclick = () => changeObservation(+$('observation').value + 1);
+window.addEventListener('hashchange', readMenu);
+for (const type of ['click', 'input', 'change'])
+  document.querySelector('main').addEventListener(type, e => {
+    if (e.target.closest('button, input, select, summary') && !e.target.closest('.menu-controls'))
+      cancelAutoStart();
+  }, true);
+function isTaskStop(frames, i) {
+  const s = frames[i], next = frames[i + 1], p = s.phase;
+  switch (s.id) {
+    case 'bubble':
+      return p === 'Early exit' || (p === 'Final position' && next.phase !== 'Early exit');
+    case 'selection':
+      return s.taskEnd === '完了';
+    case 'insertion':
+      return p === 'Ordered prefix';
+    case 'quick':
+      return ['Choose pivot', 'Pivot fixed', 'Single element'].includes(p) || (p === 'Stack push' && next.phase !== 'Stack push');
+    case 'merge':
+      return p === 'Divide' || p === 'Merged run';
+    case 'heap':
+      return p === 'Max heap built' || p === 'Shrink heap' || (s.taskEnd === '完了' && next.phase !== 'Max heap built');
+  }
+}
+function indexTasks() {
+  const frames = detail.frames, end = frames.length - 1;
+  detail.stops = [{ index: 0, lines: [] }];
+  let lines = new Set();
+  for (let i = 1; i <= end; i++) {
+    if (frames[i].line >= 0)
+      lines.add(frames[i].line);
+    if (i === end || isTaskStop(frames, i)) {
+      detail.stops.push({ index: i, lines: [...lines] });
+      lines.clear();
+    }
+  }
+}
+function taskDestination(direction) {
+  const stops = detail.stops;
+  return (direction > 0 ? stops.find(s => s.index > detail.index) : stops.findLast(s => s.index < detail.index))?.index ?? detail.index;
+}
+function animateTask(target, arrive) {
+  const start = detail.index, direction = Math.sign(target - start), distance = Math.abs(target - start);
+  const finish = () => {
+    detail.index = target;
+    detail.taskTarget = null;
+    arrive();
+  };
+  if (distance <= 1) {
+    finish();
+    return;
+  }
+  detail.taskTarget = direction > 0 ? target : detail.stops.find(s => s.index >= start).index;
+  let started = null;
+  renderDetail();
+  const tick = t => {
+    if (started === null)
+      started = t;
+    const progress = Math.min(1, (t - started) / taskDuration), index = start + direction * Math.floor(distance * progress);
+    if (progress === 1) {
+      finish();
+      return;
+    }
+    if (index !== detail.index) {
+      detail.index = index;
+      renderDetail();
+    }
+    detail.raf = requestAnimationFrame(tick);
+  };
+  detail.raf = requestAnimationFrame(tick);
+}
+function seekTask(direction) {
+  cancelAutoStart();
+  stopDetail();
+  detail.playing = true;
+  animateTask(taskDestination(direction), () => {
+    stopDetail();
+    renderDetail();
+  });
+}
+function playTask() {
+  if (!detail.playing)
+    return;
+  animateTask(taskDestination(1), () => {
+    if (detail.index === detail.frames.length - 1)
+      stopDetail();
+    renderDetail();
+    if (detail.playing)
+      detail.pause = setTimeout(playTask, overviewPauses[+$('overviewSpeed').value] * 1000);
+  });
+}
+function setDetailView(view) {
+  if (detail.view === view)
+    return;
+  cancelAutoStart();
+  stopDetail();
+  detail.view = view;
+  const overview = view === 'overview';
+  document.querySelector('.detail-main').dataset.view = view;
+  $('overviewMode').classList.toggle('selected', overview);
+  $('stepsMode').classList.toggle('selected', !overview);
+  $('overviewSpeed').hidden = !overview;
+  $('detailSpeed').hidden = overview;
+  $('detailKeyUnit').textContent = overview ? '区切り' : 'ステップ';
+  renderDetail();
+}
+$('overviewMode').onclick = () => setDetailView('overview');
+$('stepsMode').onclick = () => setDetailView('steps');
+for (const [prefix, seek, toggle, reset, position, end] of [
+  ['race', seekRace, toggleRace, resetRace, () => race.round, () => race.max],
+  ['detail', seekDetail, toggleDetail, resetDetail, () => detail.index, () => detail.frames.length - 1]
+]) {
+  $(prefix + 'Play').onclick = toggle;
+  $(prefix + 'Prev').onclick = () => seek(position() - 1);
+  $(prefix + 'Next').onclick = () => seek(position() + 1);
+  $(prefix + 'First').onclick = () => seek(0);
+  $(prefix + 'Last').onclick = () => seek(end());
+  $(prefix + 'Scrub').oninput = e => seek(+e.target.value);
+  $(prefix + 'Shuffle').onclick = () => reset(true);
+  for (const suffix of ['Size', 'Pattern', ...(prefix === 'race' ? ['End'] : [])])
+    $(prefix + suffix).onchange = () => reset();
+}
+$('detailPrevTask').onclick = () => seekTask(-1);
+$('detailNextTask').onclick = () => seekTask(1);
+function applyAlgorithm(values, writeURL = true, forceCustom = false) {
+  setFields(values);
+  const preset = matchingPreset(values);
+  customSelected = forceCustom || !preset;
+  if (customSelected)
+    customOptions = { ...values };
+  $('algorithmPreset').value = customSelected ? 'custom' : preset[0];
+  for (const [i, card] of Array.from($('raceGrid').children).entries())
+    card.setAttribute('href', menuFragment(META[i].id, values));
+  if (writeURL)
+    history.replaceState(null, '', menuFragment(menuKey(observations[+$('observation').value]), values));
+  updateComplexity();
+  resetRace();
+  resetDetail();
+}
+for (const id of Object.keys(algorithmDefaults))
+  $(id).onchange = () => applyAlgorithm(readOptions(), true, true);
+function showAlgorithmDetails(open) {
+  $('algorithmDetails').hidden = !open;
+  $('algorithmToggle').textContent = open ? '設定詳細 ▴' : '設定詳細 ▾';
+}
+$('algorithmToggle').onclick = () => showAlgorithmDetails($('algorithmDetails').hidden);
+$('algorithmPreset').onchange = () => {
+  const name = $('algorithmPreset').value;
+  if (name === 'custom') {
+    showAlgorithmDetails(true);
+    applyAlgorithm(customOptions || readOptions(), true, true);
+  } else
+    applyAlgorithm(algorithmPresets.find(p => p[0] === name)[1]);
+};
+function applyRace(values) {
+  setFields({ ...raceDefaults, ...values });
+  resetRace();
+}
+function applyDetail() {
+  setFields(detailDefaults);
+  resetDetail();
+}
+window.addEventListener('keydown', e => {
+  if (e.target.closest('input, select, button, textarea, summary') || e.ctrlKey || e.metaKey || e.altKey)
+    return;
+  if (e.code === 'Space') {
+    e.preventDefault();
+    mode === 'race' ? toggleRace() : toggleDetail();
+  } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    e.preventDefault();
+    const direction = e.key === 'ArrowLeft' ? -1 : 1;
+    mode === 'race' ? seekRace(race.round + direction) : detail.view === 'overview' ? seekTask(direction) : seekDetail(detail.index + direction);
+  }
+});
+window.addEventListener('resize', () => mode === 'race' ? renderRace() : renderDetail());
+readMenu();
+    </script>
+  </body>
+</html>
