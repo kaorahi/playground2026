@@ -1193,12 +1193,52 @@ const observations = [
 ];
 const menuKey = ([, , , id, key]) => id || key;
 const matchingPreset = values => algorithmPresets.find(([, preset]) => Object.keys(preset).every(k => values[k] === preset[k]));
-function menuFragment(menu, values) {
-  const preset = customSelected ? null : matchingPreset(values), params = new URLSearchParams({ v: '1', menu, preset: preset ? preset[0] : 'custom' });
+function observationDefaults(observation) {
+  return observation[3] ? { ...detailDefaults } : { ...raceDefaults, ...observation[2] };
+}
+function experimentFields(isDetail) {
+  return isDetail ? [
+    ['size', 'detailSize'], ['pattern', 'detailPattern'],
+    ['speed', 'detailSpeed', detailSpeeds], ['pause', 'overviewSpeed', overviewPauses]
+  ] : [
+    ['size', 'raceSize'], ['pattern', 'racePattern'],
+    ['speed', 'raceSpeed', raceSpeeds], ['end', 'raceEnd']
+  ];
+}
+function experimentFromFragment(observation, params) {
+  const values = observationDefaults(observation);
+  for (const [key, id, choices] of experimentFields(Boolean(observation[3]))) {
+    const raw = params.get(key);
+    const value = choices ? String(choices.map(String).indexOf(raw)) : raw;
+    if (Array.from($(id).options).some(o => o.value === value))
+      values[id] = value;
+  }
+  return values;
+}
+function menuFragment(observation, values, experiment) {
+  const preset = customSelected ? null : matchingPreset(values);
+  const params = new URLSearchParams({ v: '1', menu: menuKey(observation) });
+  if (experiment)
+    for (const [key, id, choices] of experimentFields(Boolean(observation[3])))
+      params.set(key, choices ? choices[+experiment[id]] : experiment[id]);
+  if (observation[3])
+    params.set('view', detail.view);
+  params.set('preset', preset ? preset[0] : 'custom');
+  params.set('settings', $('algorithmDetails').hidden ? 'closed' : 'open');
   if (!preset)
     for (const [id, value] of Object.entries(values))
       params.set(id, value);
   return '#' + params;
+}
+function updateURL() {
+  const observation = observations[+$('observation').value];
+  const values = readOptions();
+  const experiment = Object.fromEntries(Object.keys(observationDefaults(observation)).map(id => [id, $(id).value]));
+  const fragment = menuFragment(observation, values, experiment);
+  if (location.hash !== fragment)
+    history.replaceState(null, '', fragment);
+  for (const [i, card] of Array.from($('raceGrid').children).entries())
+    card.href = menuFragment(observations.find(o => o[3] === META[i].id), values);
 }
 function optionsFromFragment(params) {
   // Missing or unknown versions use the same best-effort parsing of known fields.
@@ -1793,7 +1833,7 @@ function cancelAutoStart() {
 }
 const metricsHTML = () => ['比較回数', '書き込み回数', '合計'].map((name, i) => `<div class="metric"><span>${name}</span><b data-metric="${i}">0</b></div>`).join('');
 const metricValues = s => [s.comp, s.writes, s.comp + s.writes];
-$('raceGrid').innerHTML = META.map(m => `<a class="card" href="${menuFragment(m.id, algorithmDefaults)}"><div class="card-head"><div><h3>${m.name}</h3><div class="complexity">${m.avg === m.worst ? m.avg : `平均 ${m.avg} ・ 最悪 ${m.worst}`}</div></div><div class="status" id="status-${m.id}"></div></div><canvas class="plot" id="plot-${m.id}" aria-label="${m.name}の配列"></canvas><div class="metrics" id="metrics-${m.id}">${metricsHTML()}</div></a>`).join('');
+$('raceGrid').innerHTML = META.map(m => `<a class="card" href="${menuFragment(observations.find(o => o[3] === m.id), algorithmDefaults)}"><div class="card-head"><div><h3>${m.name}</h3><div class="complexity">${m.avg === m.worst ? m.avg : `平均 ${m.avg} ・ 最悪 ${m.worst}`}</div></div><div class="status" id="status-${m.id}"></div></div><canvas class="plot" id="plot-${m.id}" aria-label="${m.name}の配列"></canvas><div class="metrics" id="metrics-${m.id}">${metricsHTML()}</div></a>`).join('');
 $('raceTracks').innerHTML = META.map(m => `<div class="trackrow"><span>${m.name}</span><div class="track" aria-label="${m.name}の操作数"><div class="track-fill track-end" id="tf-${m.id}"><i id="tc-${m.id}" style="background:var(--compare)"></i><i id="tw-${m.id}" style="background:var(--write)"></i></div></div><span class="tracknum" id="tn-${m.id}">0</span></div>`).join('');
 updateComplexity();
 $('detailMetrics').innerHTML = metricsHTML();
@@ -2538,9 +2578,9 @@ function setMode(next) {
   $('detailSettings').hidden = next !== 'detail';
   $(next + 'View').append($('algorithmSettings'), $('complexityPanel'));
 }
-function selectObservation(index, start = false) {
+function selectObservation(index, start = false, params = new URLSearchParams()) {
   cancelAutoStart();
-  const [, desc, values, id] = observations[index];
+  const observation = observations[index], [, desc, , id] = observation;
   $('observation').value = String(index);
   $('observationPrev').disabled = index === 0;
   $('observationNext').disabled = index === observations.length - 1;
@@ -2549,10 +2589,12 @@ function selectObservation(index, start = false) {
   if (id)
     detail.algorithm = id;
   updateComplexity();
+  setFields(experimentFromFragment(observation, params));
   if (id)
-    applyDetail();
+    resetDetail();
   else
-    applyRace(values);
+    resetRace();
+  updateURL();
   if (start)
     autoStart = setTimeout(() => {
       autoStart = 0;
@@ -2569,13 +2611,14 @@ for (const [label, isDetail] of [['アルゴリズムの比較', false], ['各�
   $('observation').append(group);
 }
 function changeObservation(index) {
-  history.replaceState(null, '', menuFragment(menuKey(observations[index]), readOptions()));
   selectObservation(index, true);
 }
 function readMenu() {
   const params = new URLSearchParams(location.hash.slice(1));
   applyAlgorithm(optionsFromFragment(params), false, params.get('preset') === 'custom');
-  selectObservation(Math.max(0, observations.findIndex(o => menuKey(o) === params.get('menu'))));
+  showAlgorithmDetails(params.get('settings') === 'open');
+  setDetailView(params.get('view') === 'steps' ? 'steps' : 'overview', false);
+  selectObservation(Math.max(0, observations.findIndex(o => menuKey(o) === params.get('menu'))), false, params);
 }
 $('observation').onchange = () => changeObservation(+$('observation').value);
 $('observationPrev').onclick = () => changeObservation(+$('observation').value - 1);
@@ -2670,11 +2713,13 @@ function playTask() {
       detail.pause = setTimeout(playTask, overviewPauses[+$('overviewSpeed').value] * 1000);
   });
 }
-function setDetailView(view) {
+function setDetailView(view, refresh = true) {
   if (detail.view === view)
     return;
-  cancelAutoStart();
-  stopDetail();
+  if (refresh) {
+    cancelAutoStart();
+    stopDetail();
+  }
   detail.view = view;
   const overview = view === 'overview';
   document.querySelector('.detail-main').dataset.view = view;
@@ -2683,7 +2728,10 @@ function setDetailView(view) {
   $('overviewSpeed').hidden = !overview;
   $('detailSpeed').hidden = overview;
   $('detailKeyUnit').textContent = overview ? '区切り' : 'ステップ';
-  renderDetail();
+  if (refresh) {
+    renderDetail();
+    updateURL();
+  }
 }
 $('overviewMode').onclick = () => setDetailView('overview');
 $('stepsMode').onclick = () => setDetailView('steps');
@@ -2699,8 +2747,13 @@ for (const [prefix, seek, toggle, reset, position, end] of [
   $(prefix + 'Scrub').oninput = e => seek(+e.target.value);
   $(prefix + 'Shuffle').onclick = () => reset(true);
   for (const suffix of ['Size', 'Pattern', ...(prefix === 'race' ? ['End'] : [])])
-    $(prefix + suffix).onchange = () => reset();
+    $(prefix + suffix).onchange = () => {
+      reset();
+      updateURL();
+    };
 }
+for (const id of ['raceSpeed', 'detailSpeed', 'overviewSpeed'])
+  $(id).onchange = updateURL;
 $('detailPrevTask').onclick = () => seekTask(-1);
 $('detailNextTask').onclick = () => seekTask(1);
 function applyAlgorithm(values, writeURL = true, forceCustom = false) {
@@ -2710,13 +2763,12 @@ function applyAlgorithm(values, writeURL = true, forceCustom = false) {
   if (customSelected)
     customOptions = { ...values };
   $('algorithmPreset').value = customSelected ? 'custom' : preset[0];
-  for (const [i, card] of Array.from($('raceGrid').children).entries())
-    card.setAttribute('href', menuFragment(META[i].id, values));
-  if (writeURL)
-    history.replaceState(null, '', menuFragment(menuKey(observations[+$('observation').value]), values));
-  updateComplexity();
-  resetRace();
-  resetDetail();
+  if (writeURL) {
+    updateURL();
+    updateComplexity();
+    resetRace();
+    resetDetail();
+  }
 }
 for (const id of Object.keys(algorithmDefaults))
   $(id).onchange = () => applyAlgorithm(readOptions(), true, true);
@@ -2724,7 +2776,10 @@ function showAlgorithmDetails(open) {
   $('algorithmDetails').hidden = !open;
   $('algorithmToggle').textContent = open ? '設定詳細 ▴' : '設定詳細 ▾';
 }
-$('algorithmToggle').onclick = () => showAlgorithmDetails($('algorithmDetails').hidden);
+$('algorithmToggle').onclick = () => {
+  showAlgorithmDetails($('algorithmDetails').hidden);
+  updateURL();
+};
 $('algorithmPreset').onchange = () => {
   const name = $('algorithmPreset').value;
   if (name === 'custom') {
@@ -2733,14 +2788,6 @@ $('algorithmPreset').onchange = () => {
   } else
     applyAlgorithm(algorithmPresets.find(p => p[0] === name)[1]);
 };
-function applyRace(values) {
-  setFields({ ...raceDefaults, ...values });
-  resetRace();
-}
-function applyDetail() {
-  setFields(detailDefaults);
-  resetDetail();
-}
 window.addEventListener('keydown', e => {
   if (e.target.closest('input, select, button, textarea, summary') || e.ctrlKey || e.metaKey || e.altKey)
     return;
