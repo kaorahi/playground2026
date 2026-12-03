@@ -1883,11 +1883,7 @@ const detail = {
   pause: 0,
   taskTarget: null
 };
-let mode = 'race', autoStart = 0;
-function cancelAutoStart() {
-  clearTimeout(autoStart);
-  autoStart = 0;
-}
+let mode = 'race';
 const metricsHTML = () => ['比較回数', '書き込み回数', '合計'].map((name, i) => `<div class="metric"><span>${name}</span><b data-metric="${i}">0</b></div>`).join('');
 const metricValues = s => [s.comp, s.writes, s.comp + s.writes];
 $('raceGrid').innerHTML = META.map(m => `<a class="card" href="${menuFragment(observations.find(o => o[3] === m.id), algorithmDefaults)}"><div class="card-head"><div><h3>${m.name}</h3><div class="complexity">${m.avg === m.worst ? m.avg : `平均 ${m.avg} ・ 最悪 ${m.worst}`}</div></div><div class="status" id="status-${m.id}"></div></div><canvas class="plot" id="plot-${m.id}" aria-label="${m.name}の配列"></canvas><div class="metrics" id="metrics-${m.id}">${metricsHTML()}</div></a>`).join('');
@@ -2109,7 +2105,6 @@ function findRaceBudget(input, options) {
   }
 }
 function resetRace(keepTimeline = false) {
-  cancelAutoStart();
   stopRace();
   const n = +$('raceSize').value, pattern = $('racePattern').value, options = readOptions();
   const input = makeInput(n, pattern, seed);
@@ -2217,7 +2212,6 @@ function stopRace() {
   race.last = 0;
 }
 function seekRace(target) {
-  cancelAutoStart();
   stopRace();
   target = clamp(target, 0, race.max);
   if (target < race.round)
@@ -2263,7 +2257,6 @@ function raceTick(t) {
     race.raf = requestAnimationFrame(raceTick);
 }
 function toggleRace() {
-  cancelAutoStart();
   if (race.playing) {
     stopRace();
     renderRace();
@@ -2442,7 +2435,6 @@ function sizeDetailTask(frames) {
   }
 }
 function resetDetail() {
-  cancelAutoStart();
   stopDetail();
   let n = +$('detailSize').value, id = detail.algorithm, options = readOptions(), pattern = $('detailPattern').value, s = makeState(makeInput(n, pattern, seed), id, options, true);
   detail.frames = [snap(s)];
@@ -2577,7 +2569,6 @@ function stopDetail() {
   detail.acc = 0;
 }
 function seekDetail(i) {
-  cancelAutoStart();
   stopDetail();
   detail.index = clamp(i, 0, detail.frames.length - 1);
   renderDetail();
@@ -2600,7 +2591,6 @@ function detailTick(t) {
     detail.raf = requestAnimationFrame(detailTick);
 }
 function toggleDetail() {
-  cancelAutoStart();
   if (detail.playing) {
     stopDetail();
     renderDetail();
@@ -2631,8 +2621,7 @@ function setMode(next) {
   $('detailSettings').hidden = next !== 'detail';
   $(next + 'View').append($('algorithmSettings'), $('complexityPanel'));
 }
-function selectObservation(index, start = false, params = new URLSearchParams()) {
-  cancelAutoStart();
+function selectObservation(index, params = new URLSearchParams()) {
   const observation = observations[index], [, desc, , id] = observation;
   $('observation').value = String(index);
   $('observationPrev').disabled = index === 0;
@@ -2648,11 +2637,6 @@ function selectObservation(index, start = false, params = new URLSearchParams())
   else
     resetRace();
   updateURL();
-  if (start)
-    autoStart = setTimeout(() => {
-      autoStart = 0;
-      mode === 'race' ? toggleRace() : toggleDetail();
-    }, 1000);
 }
 for (const [label, isDetail] of [['アルゴリズムの比較', false], ['各アルゴリズムの詳細', true]]) {
   const group = document.createElement('optgroup');
@@ -2663,9 +2647,6 @@ for (const [label, isDetail] of [['アルゴリズムの比較', false], ['各�
   });
   $('observation').append(group);
 }
-function changeObservation(index) {
-  selectObservation(index, true);
-}
 function readMenu() {
   const params = new URLSearchParams(location.hash.slice(1));
   seed = parseSeed(params.get('seed')) ?? newSeed();
@@ -2673,17 +2654,12 @@ function readMenu() {
   applyAlgorithm(optionsFromFragment(params), false, params.get('preset') === 'custom');
   showAlgorithmDetails(params.get('settings') === 'open');
   setDetailView(params.get('view') === 'steps' ? 'steps' : 'overview', false);
-  selectObservation(Math.max(0, observations.findIndex(o => menuKey(o) === params.get('menu'))), false, params);
+  selectObservation(Math.max(0, observations.findIndex(o => menuKey(o) === params.get('menu'))), params);
 }
-$('observation').onchange = () => changeObservation(+$('observation').value);
-$('observationPrev').onclick = () => changeObservation(+$('observation').value - 1);
-$('observationNext').onclick = () => changeObservation(+$('observation').value + 1);
+$('observation').onchange = () => selectObservation(+$('observation').value);
+$('observationPrev').onclick = () => selectObservation(+$('observation').value - 1);
+$('observationNext').onclick = () => selectObservation(+$('observation').value + 1);
 window.addEventListener('hashchange', readMenu);
-for (const type of ['click', 'input', 'change'])
-  document.querySelector('main').addEventListener(type, e => {
-    if (e.target.closest('button, input, select, summary') && !e.target.closest('.menu-controls'))
-      cancelAutoStart();
-  }, true);
 function isTaskStop(frames, i) {
   const s = frames[i], next = frames[i + 1], p = s.phase;
   switch (s.id) {
@@ -2749,7 +2725,6 @@ function animateTask(target, arrive) {
   detail.raf = requestAnimationFrame(tick);
 }
 function seekTask(direction) {
-  cancelAutoStart();
   stopDetail();
   detail.playing = true;
   animateTask(taskDestination(direction), () => {
@@ -2771,10 +2746,8 @@ function playTask() {
 function setDetailView(view, refresh = true) {
   if (detail.view === view)
     return;
-  if (refresh) {
-    cancelAutoStart();
+  if (refresh)
     stopDetail();
-  }
   detail.view = view;
   const overview = view === 'overview';
   document.querySelector('.detail-main').dataset.view = view;
