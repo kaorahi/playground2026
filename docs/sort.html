@@ -676,11 +676,23 @@
         gap: 8px;
         flex-wrap: wrap;
       }
+      .settings-bar {
+        column-gap: 16px;
+      }
+      .experiment-fields {
+        column-gap: .25em;
+      }
+      .experiment-fields > label:first-child {
+        margin-inline-end: .3em;
+      }
       .settings-bar label {
         display: flex;
         align-items: center;
         gap: 6px;
         flex-wrap: wrap;
+      }
+      .experiment-fields label:has(.seed-input) {
+        column-gap: .4em;
       }
       .settings-bar select {
         max-width: 100%;
@@ -692,7 +704,8 @@
       .settings-bar .regenerate {
         display: inline-flex;
         align-items: center;
-        gap: .3em;
+        gap: .25em;
+        padding-inline: 0 7px;
         background: none;
         border-color: transparent;
         color: var(--muted);
@@ -701,8 +714,18 @@
         width: 1em;
         height: 1em;
       }
-      #raceShuffle {
-        margin-right: 12px;
+      .settings-bar .seed-input {
+        width: 13ch;
+        max-width: 100%;
+        padding: 6px 9px;
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        background: var(--panel2);
+        color: var(--text);
+        font-family: ui-monospace,monospace;
+      }
+      .settings-bar .end-condition {
+        margin-inline-start: 12px;
       }
       .settings-bar .regenerate:hover {
         color: var(--text);
@@ -890,14 +913,18 @@
               <select id="racePattern">
                 <option value="random">ランダム</option>
                 <option value="reverse">逆順</option>
-                <option value="nearly">ほぼ整列済み</option>
+                <option value="nearly">ほぼ整列</option>
                 <option value="sorted">整列済み</option>
                 <option value="few">重複多数</option>
                 <option value="organ">山型</option>
               </select>
             </label>
-            <button class="regenerate" id="raceShuffle">再生成</button>
             <label>
+              <span>シード</span>
+              <input class="seed-input" id="raceSeed" type="text" inputmode="numeric" autocomplete="off" spellcheck="false">
+            </label>
+            <button class="regenerate" id="raceShuffle">再生成</button>
+            <label class="end-condition">
               <span>終了条件</span>
               <select id="raceEnd">
                 <option value="all">全方式完了</option>
@@ -912,11 +939,15 @@
               <select id="detailPattern">
                 <option value="random">ランダム</option>
                 <option value="reverse">逆順</option>
-                <option value="nearly">ほぼ整列済み</option>
+                <option value="nearly">ほぼ整列</option>
                 <option value="sorted">整列済み</option>
                 <option value="few">重複多数</option>
                 <option value="organ">山型</option>
               </select>
+            </label>
+            <label>
+              <span>シード</span>
+              <input class="seed-input" id="detailSeed" type="text" inputmode="numeric" autocomplete="off" spellcheck="false">
             </label>
             <button class="regenerate" id="detailShuffle">再生成</button>
           </div>
@@ -1185,7 +1216,7 @@ const observations = [
   ['速さの比較（大規模）', '要素数を増やすと、アルゴリズム間の差が広がります。', { raceSize: '2048', raceSpeed: '7' }, null, 'compare-large'],
   ['遅いソート法の観察', 'バブルソート、選択ソート、挿入ソートの動作を観察します。', {}, null, 'slow'],
   ['速いソート法の観察', 'クイックソート、マージソート、ヒープソートの動作を観察します。', { raceSize: '8192', raceSpeed: '4', raceEnd: 'fast' }, null, 'fast'],
-  ['ほぼ整列済み', '初期配列がほぼ整列済みの場合には、どのアルゴリズムが有利でしょうか。', { racePattern: 'nearly', raceSize: '128', raceSpeed: '3' }, null, 'nearly-sorted'],
+  ['ほぼ整列', '初期配列がほぼ整列済みの場合には、どのアルゴリズムが有利でしょうか。', { racePattern: 'nearly', raceSize: '128', raceSpeed: '3' }, null, 'nearly-sorted'],
   ['逆順', '初期配列が完全に逆順という極端な場合です。一般の場合どどう順位が変わるでしょうか。', { racePattern: 'reverse' }, null, 'reverse'],
   ['整列済み', '初期配列がすでに整列済みの場合です。アルゴリズム設定の「シンプル」と「工夫」を切り替え、操作数の変化を比較してみましょう。', { racePattern: 'sorted' }, null, 'sorted'],
   ['重複多数', '同じ値を持つ要素が多数ある場合を観察します。アルゴリズム設定の「シンプル」と「工夫」を切り替え、特にクイックソートの違いに注目。', { racePattern: 'few' }, null, 'duplicates'],
@@ -1217,7 +1248,7 @@ function experimentFromFragment(observation, params) {
 }
 function menuFragment(observation, values, experiment) {
   const preset = customSelected ? null : matchingPreset(values);
-  const params = new URLSearchParams({ v: '1', menu: menuKey(observation) });
+  const params = new URLSearchParams({ v: '1', menu: menuKey(observation), seed });
   if (experiment)
     for (const [key, id, choices] of experimentFields(Boolean(observation[3])))
       params.set(key, choices ? choices[+experiment[id]] : experiment[id]);
@@ -1336,6 +1367,32 @@ function rng(seed) {
 }
 function newSeed() {
   return Math.floor(Math.random() * 4294967296) >>> 0;
+}
+function parseSeed(raw) {
+  if (raw === null || !/^\d+$/.test(raw.trim()))
+    return null;
+  const value = Number(raw);
+  return value <= 0xffffffff ? value : null;
+}
+function showSeed() {
+  $('raceSeed').value = $('detailSeed').value = String(seed);
+}
+function changeSeed(value) {
+  if (value === null || value === seed) {
+    showSeed();
+    return;
+  }
+  seed = value;
+  showSeed();
+  mode === 'race' ? resetRace() : resetDetail();
+  updateURL();
+}
+function regenerate() {
+  let value;
+  do {
+    value = newSeed();
+  } while (value === seed);
+  changeSeed(value);
 }
 function makeInput(n, pattern, seed) {
   let a = Array.from({ length: n }, (_, i) => i + 1), r = rng(seed);
@@ -1811,11 +1868,11 @@ function renderNavigation(prefix, position, end, playing, atEnd, counter, target
   for (const suffix of ['Next', 'Last', ...(prefix === 'detail' ? ['NextTask'] : [])])
     id(suffix).disabled = atEnd;
 }
-const race = { seed: newSeed(), states: [], playing: false, round: 0, last: 0, raf: 0 };
+let seed = newSeed();
+const race = { states: [], playing: false, round: 0, last: 0, raf: 0 };
 const detail = {
   algorithm: 'bubble',
   view: 'overview',
-  seed: newSeed(),
   frames: [],
   stops: [],
   index: 0,
@@ -2051,13 +2108,11 @@ function findRaceBudget(input, options) {
       URL.revokeObjectURL(url);
   }
 }
-function resetRace(newInput = false, keepTimeline = false) {
+function resetRace(keepTimeline = false) {
   cancelAutoStart();
   stopRace();
-  if (newInput)
-    race.seed = newSeed();
   const n = +$('raceSize').value, pattern = $('racePattern').value, options = readOptions();
-  const input = makeInput(n, pattern, race.seed);
+  const input = makeInput(n, pattern, seed);
   race.states = META.map(m => {
     let s = makeState(input, m.id, options);
     s.gen = execute(s);
@@ -2166,7 +2221,7 @@ function seekRace(target) {
   stopRace();
   target = clamp(target, 0, race.max);
   if (target < race.round)
-    resetRace(false, true);
+    resetRace(true);
   race.seekTarget = target;
   renderNavigation('race', target, race.max, false, target === race.max, $('raceCounter').textContent);
   const step = () => {
@@ -2216,7 +2271,7 @@ function toggleRace() {
   }
   stopRace();
   if (race.ended)
-    resetRace(false, true);
+    resetRace(true);
   race.playing = true;
   race.last = 0;
   race.fraction = 0;
@@ -2386,12 +2441,10 @@ function sizeDetailTask(frames) {
     node.append(el);
   }
 }
-function resetDetail(newInput = false) {
+function resetDetail() {
   cancelAutoStart();
   stopDetail();
-  if (newInput)
-    detail.seed = newSeed();
-  let n = +$('detailSize').value, id = detail.algorithm, options = readOptions(), pattern = $('detailPattern').value, s = makeState(makeInput(n, pattern, detail.seed), id, options, true);
+  let n = +$('detailSize').value, id = detail.algorithm, options = readOptions(), pattern = $('detailPattern').value, s = makeState(makeInput(n, pattern, seed), id, options, true);
   detail.frames = [snap(s)];
   for (const _ of execute(s))
     detail.frames.push(snap(s));
@@ -2615,6 +2668,8 @@ function changeObservation(index) {
 }
 function readMenu() {
   const params = new URLSearchParams(location.hash.slice(1));
+  seed = parseSeed(params.get('seed')) ?? newSeed();
+  showSeed();
   applyAlgorithm(optionsFromFragment(params), false, params.get('preset') === 'custom');
   showAlgorithmDetails(params.get('settings') === 'open');
   setDetailView(params.get('view') === 'steps' ? 'steps' : 'overview', false);
@@ -2745,7 +2800,19 @@ for (const [prefix, seek, toggle, reset, position, end] of [
   $(prefix + 'First').onclick = () => seek(0);
   $(prefix + 'Last').onclick = () => seek(end());
   $(prefix + 'Scrub').oninput = e => seek(+e.target.value);
-  $(prefix + 'Shuffle').onclick = () => reset(true);
+  $(prefix + 'Shuffle').onclick = regenerate;
+  const seedInput = $(prefix + 'Seed');
+  seedInput.onchange = () => changeSeed(parseSeed(seedInput.value));
+  seedInput.onkeydown = e => {
+    if (e.isComposing)
+      return;
+    if (e.key === 'Enter' || e.key === 'Escape') {
+      e.preventDefault();
+      if (e.key === 'Escape')
+        showSeed();
+      seedInput.blur();
+    }
+  };
   for (const suffix of ['Size', 'Pattern', ...(prefix === 'race' ? ['End'] : [])])
     $(prefix + suffix).onchange = () => {
       reset();
